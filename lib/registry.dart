@@ -1,6 +1,7 @@
 import 'core/game.dart';
 import 'games/arrow_escape.dart';
 import 'games/box_cut.dart';
+import 'games/color_blocks.dart';
 import 'games/game_2048.dart';
 import 'games/maze_paint.dart';
 import 'games/memory.dart';
@@ -32,4 +33,5 @@ const allGames = <GameDef>[
   mergeDef,
   g2048Def,
   wordDef,
+  colorBlocksDef,
 ];
