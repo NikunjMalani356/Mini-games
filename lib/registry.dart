@@ -1,6 +1,7 @@
 import 'core/game.dart';
 import 'games/arrow_escape.dart';
 import 'games/maze_paint.dart';
+import 'games/nonogram.dart';
 import 'games/nuts_bolts.dart';
 import 'games/pet_parade.dart';
 
@@ -10,4 +11,5 @@ const allGames = <GameDef>[
   nutsDef,
   arrowsDef,
   mazeDef,
+  nonogramDef,
 ];
