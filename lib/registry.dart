@@ -1,5 +1,6 @@
 import 'core/game.dart';
 import 'games/arrow_escape.dart';
+import 'games/bouncy_tower.dart';
 import 'games/box_cut.dart';
 import 'games/color_blocks.dart';
 import 'games/fruit_merge.dart';
@@ -40,4 +41,5 @@ const allGames = <GameDef>[
   woodBlocksDef,
   fruitDef,
   snakesDef,
+  towerDef,
 ];
