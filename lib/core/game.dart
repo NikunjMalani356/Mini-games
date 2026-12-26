@@ -34,7 +34,7 @@ class GameDef {
   final String id, title, goal;
   final Shelf shelf;
 
-  /// Main colour: card, buttons and transitions.
+  /// Main color: card, buttons and transitions.
   final Color color;
   final List<String> howTo;
   final MiniGame Function() create;

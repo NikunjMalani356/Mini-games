@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// One pet per row, column and colour area; pets never touch, even diagonally.
+/// One pet per row, column and color area; pets never touch, even diagonally.
 class Pets {
   Pets(this.n, this.region, this.solution);
   final int n;
@@ -92,7 +92,7 @@ class Pets {
     return found;
   }
 
-  /// Hands one cell of the unwanted solution to a neighbouring area.
+  /// Hands one cell of the unwanted solution to a neighboring area.
   static bool _break(Random r, int n, List<int> reg, List<int> sol, List<int> other) {
     final cells = [for (var i = 0; i < n; i++) if (other[i] != sol[i]) i * n + other[i]]..shuffle(r);
     for (final cell in cells) {

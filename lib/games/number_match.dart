@@ -13,7 +13,7 @@ const matchDef = GameDef(
   goal: 'Pair equal numbers or pairs that make ten',
   howTo: [
     'Tap two numbers that are the same, or that add up to 10.',
-    'They must be neighbours in a line, or have only empty squares between them. The end of a row connects to the start of the next one.',
+    'They must be neighbors in a line, or have only empty squares between them. The end of a row connects to the start of the next one.',
     'No pairs left? Press Add to copy the remaining numbers to the end.',
   ],
   create: MatchGame.new,

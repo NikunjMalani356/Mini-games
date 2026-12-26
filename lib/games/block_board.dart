@@ -64,7 +64,7 @@ abstract class BlockBoard extends MiniGame {
   int stars() => 3;
   String get winNote;
 
-  late List<int> board; // -1 empty, else colour
+  late List<int> board; // -1 empty, else color
   late List<bool> gems;
   final hand = <Piece?>[null, null, null];
   late Grid g;
@@ -72,7 +72,7 @@ abstract class BlockBoard extends MiniGame {
   Piece? _drag;
   Offset _grab = Offset.zero;
   int _gx = -1, _gy = -1;
-  final _fade = <(int, int, double)>[]; // cell, colour, start
+  final _fade = <(int, int, double)>[]; // cell, color, start
   final _put = <int, double>{};
   double _tray = 0;
 

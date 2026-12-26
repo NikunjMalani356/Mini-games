@@ -18,7 +18,7 @@ class Pal {
   static const brown = Color(0xFFA9714B);
   static const red = Color(0xFFE63E54);
 
-  /// Distinct colours for pieces, in the order they get introduced.
+  /// Distinct colors for pieces, in the order they get introduced.
   static const pieces = [coral, sky, sun, green, violet, orange, pink, teal, brown, Color(0xFF5C6B8A)];
 }
 

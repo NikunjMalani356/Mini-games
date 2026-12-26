@@ -122,7 +122,7 @@ class MemoryGame extends MiniGame {
 
   @override
   bool hint() {
-    if (_busy) return false;
+    if (_busy || !found.contains(false)) return false;
     final a = _pick.isNotEmpty ? _pick.first : [for (var i = 0; i < card.length; i++) if (!found[i]) i].first;
     for (var b = 0; b < card.length; b++) {
       if (b == a || card[b] != card[a]) continue;

@@ -11,7 +11,7 @@ const mergeDef = GameDef(
   color: Color(0xFFEF7D3A),
   goal: 'Link numbers and grow a giant one',
   howTo: [
-    'Start on two equal neighbours and drag. Diagonals count too.',
+    'Start on two equal neighbors and drag. Diagonals count too.',
     'After the first two, go on with the same number or the next double.',
     'The chain melts into one bigger number. Reach the target before your moves run out.',
   ],

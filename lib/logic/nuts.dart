@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// Colour sorting: bolts hold up to [cap] nuts, each finished bolt has one colour.
+/// Color sorting: bolts hold up to [cap] nuts, each finished bolt has one color.
 class Nuts {
   static const cap = 4;
 

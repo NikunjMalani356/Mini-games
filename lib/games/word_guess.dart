@@ -14,7 +14,7 @@ const wordDef = GameDef(
   howTo: [
     'Type a five letter word and press Enter.',
     'Green letters are in the right place. Yellow letters are in the word, but somewhere else.',
-    'Use the colours to find the word before the rows run out.',
+    'Use the colors to find the word before the rows run out.',
   ],
   create: WordGame.new,
   thumb: _thumb,

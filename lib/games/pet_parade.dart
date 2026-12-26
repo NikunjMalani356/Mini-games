@@ -12,7 +12,7 @@ const petsDef = GameDef(
   color: Color(0xFFF4739E),
   goal: 'Find the one spot for every pet',
   howTo: [
-    'Each row, column and colour area holds exactly one pet.',
+    'Each row, column and color area holds exactly one pet.',
     'Pets never touch each other, not even at a corner.',
     'Tap once to mark a cell with a cross, tap again to place a pet. Drag to cross out many cells.',
   ],

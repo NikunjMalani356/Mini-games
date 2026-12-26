@@ -47,6 +47,8 @@ class _MiniGamesAppState extends State<MiniGamesApp> with WidgetsBindingObserver
           colorScheme: ColorScheme.fromSeed(seedColor: Pal.primary),
           scaffoldBackgroundColor: Pal.page,
         ),
+        // Very large system fonts would break the boards, so growth is capped.
+        builder: (_, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.15, child: child!),
         home: widget.home,
       );
 }

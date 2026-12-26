@@ -97,7 +97,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   // ---- Level flow ----
 
   void _load() {
-    spec = LevelSpec(def.id, widget.diff, _level, ease: min(.2, (_fails ~/ 2) * .06), attempt: _fails ~/ 2, twoPlayers: widget.twoPlayers);
+    spec = LevelSpec(def.id, widget.diff, _level,
+        ease: min(.2, (_fails ~/ 2) * .06), attempt: _fails ~/ 2, twoPlayers: widget.twoPlayers);
     game = def.create()
       ..host = this
       ..rng = Random(spec.seed);
@@ -173,10 +174,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     }
     var coins = 0;
     if (won && !widget.twoPlayers) {
-      coins = 5 +
-          stars * 3 +
-          widget.diff.index * 4 +
-          switch (spec.kind) { LevelKind.hard => 8, LevelKind.superHard => 15, _ => 0 };
+      coins =
+          5 + stars * 3 + widget.diff.index * 4 + switch (spec.kind) { LevelKind.hard => 8, LevelKind.superHard => 15, _ => 0 };
       Store.coins += coins;
       if (_level >= Store.level(def.id, widget.diff)) Store.setLevel(def.id, widget.diff, _level + 1);
     }
@@ -191,7 +190,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
       setState(() => _result = _Result(won, stars, title, widget.twoPlayers ? null : note, coins));
       if (won && !widget.twoPlayers) {
         for (var i = 0; i < stars; i++) {
-          Future.delayed(Duration(milliseconds: 350 + i * 230), () => mounted ? Sound.play(i == 0 ? Sfx.star : Sfx.merge(5 + i * 2)) : null);
+          Future.delayed(
+              Duration(milliseconds: 350 + i * 230), () => mounted ? Sound.play(i == 0 ? Sfx.star : Sfx.merge(5 + i * 2)) : null);
         }
         Future.delayed(const Duration(milliseconds: 1150), () => mounted ? Sound.play(Sfx.coin) : null);
       }
@@ -416,18 +416,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
               decoration: BoxDecoration(color: alpha(_onBg, .16), borderRadius: BorderRadius.circular(20)),
-              child: Label(tag, size: 11, color: _onBg),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Label(tag, size: 11, color: _onBg)),
             ),
             const SizedBox(height: 2),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (!widget.twoPlayers && k != LevelKind.normal)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Icon(k == LevelKind.relax ? Icons.spa_rounded : Icons.local_fire_department_rounded,
-                      size: 18, color: k == LevelKind.relax ? Pal.mint : Pal.coral),
-                ),
-              Label(widget.twoPlayers ? 'Round $_level' : 'Level $_level', size: 21, color: _onBg),
-            ]),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(children: [
+                if (!widget.twoPlayers && k != LevelKind.normal)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Icon(k == LevelKind.relax ? Icons.spa_rounded : Icons.local_fire_department_rounded,
+                        size: 18, color: k == LevelKind.relax ? Pal.mint : Pal.coral),
+                  ),
+                Label(widget.twoPlayers ? 'Round $_level' : 'Level $_level', size: 21, color: _onBg),
+              ]),
+            ),
           ]),
         ),
         RoundIcon(Icons.question_mark_rounded, _help, tip: 'How to play'),
@@ -452,11 +455,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(children: [
-                  Label(h.label.toUpperCase(),
-                      size: 10.5, maxLines: 1, color: h.active ? Colors.white : alpha(_onBg, .75)),
+                  Label(h.label.toUpperCase(), size: 10.5, maxLines: 1, color: h.active ? Colors.white : alpha(_onBg, .75)),
                   FittedBox(
                     child: Label(h.value,
-                        size: 18, color: h.active ? Colors.white : (h.color != null && game.darkBg ? shade(h.color!, .3) : h.color ?? _onBg)),
+                        size: 18,
+                        color:
+                            h.active ? Colors.white : (h.color != null && game.darkBg ? shade(h.color!, .3) : h.color ?? _onBg)),
                   ),
                 ]),
               ),
@@ -509,7 +513,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                     ),
                 ]),
                 const SizedBox(height: 1),
-                Label(t.label, size: 12, color: _onBg),
+                SizedBox(
+                    width: 84,
+                    child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Label(t.label, size: 12, color: _onBg)))),
               ]),
             ),
           ),
@@ -746,7 +752,8 @@ class HelpSheet extends StatelessWidget {
   Widget build(BuildContext context) => Sheet(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: SizedBox(width: 130, height: 110, child: ColoredBox(color: def.color, child: CustomPaint(painter: PaintFn(def.thumb)))),
+          child: SizedBox(
+              width: 130, height: 110, child: ColoredBox(color: def.color, child: CustomPaint(painter: PaintFn(def.thumb)))),
         ),
         const SizedBox(height: 12),
         Label(def.title, size: 24),
@@ -769,6 +776,8 @@ class HelpSheet extends StatelessWidget {
         SizedBox(
             width: double.infinity,
             child: PressButton(
-                color: Pal.mint, onTap: () => Navigator.of(context).pop(), child: const Label('Got it', size: 19, color: Colors.white))),
+                color: Pal.mint,
+                onTap: () => Navigator.of(context).pop(),
+                child: const Label('Got it', size: 19, color: Colors.white))),
       ]);
 }
