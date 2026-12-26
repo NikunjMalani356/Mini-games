@@ -42,7 +42,7 @@ class NonogramGame extends MiniGame {
 
   @override
   void start() {
-    const sizes = [5, 5, 6, 7, 8, 10, 10, 12, 12, 14];
+    const sizes = [5, 5, 6, 7, 8, 10, 10, 10, 12, 12];
     final n = sizes[(spec.t * 9.4).floor().clamp(0, 9)];
     z = Nonogram.generate(rng, n, spec.level);
     st = List.filled(n * n, 0);
@@ -56,9 +56,9 @@ class NonogramGame extends MiniGame {
   @override
   void layout() {
     final mr = rows.map((r) => r.length).reduce(max), mc = cols.map((r) => r.length).reduce(max);
-    var cell = min((size.width - 24) / (z.n + mr * .52 + .3), (size.height - 24) / (z.n + mc * .62 + .3));
+    var cell = min((size.width - 24) / (z.n + mr * .54 + .3), (size.height - 24) / (z.n + mc * .62 + .3));
     cell = min(cell, 58);
-    _clueW = cell * (mr * .52 + .3);
+    _clueW = cell * (mr * .54 + .3);
     _clueH = cell * (mc * .62 + .3);
     g = Grid(z.n, z.n, cell,
         Offset((size.width - cell * z.n - _clueW) / 2 + _clueW, (size.height - cell * z.n - _clueH) / 2 + _clueH));
@@ -185,14 +185,14 @@ class NonogramGame extends MiniGame {
         final b = rb.shift(-rb.centerRight);
         rr(c, b, 7, alpha(rd ? const Color(0xFFCFF3E4) : Colors.white, fade));
         for (final (j, v) in rows[i].reversed.indexed) {
-          text(c, '$v', Offset(-cell * (.32 + j * .52), 0), cell * .42, alpha(ink, (rd ? .35 : 1) * fade));
+          text(c, '$v', Offset(-cell * (.32 + j * .54), 0), cell * .48, alpha(ink, (rd ? .35 : 1) * fade));
         }
       });
       at(c, cb.bottomCenter, k, () {
         final b = cb.shift(-cb.bottomCenter);
         rr(c, b, 7, alpha(cd ? const Color(0xFFCFF3E4) : Colors.white, fade));
         for (final (j, v) in cols[i].reversed.indexed) {
-          text(c, '$v', Offset(0, -cell * (.33 + j * .62)), cell * .42, alpha(ink, (cd ? .35 : 1) * fade));
+          text(c, '$v', Offset(0, -cell * (.33 + j * .62)), cell * .48, alpha(ink, (cd ? .35 : 1) * fade));
         }
       });
     }
