@@ -2,6 +2,7 @@ import 'core/game.dart';
 import 'games/arrow_escape.dart';
 import 'games/bouncy_tower.dart';
 import 'games/box_cut.dart';
+import 'games/checkers.dart';
 import 'games/color_blocks.dart';
 import 'games/fruit_merge.dart';
 import 'games/game_2048.dart';
@@ -46,4 +47,5 @@ const allGames = <GameDef>[
   towerDef,
   pongDef,
   ticDef,
+  checkersDef,
 ];
