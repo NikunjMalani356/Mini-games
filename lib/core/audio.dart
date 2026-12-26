@@ -26,7 +26,10 @@ class Sound {
     } catch (_) {}
     for (final s in Sfx.values) {
       try {
-        _pools[s] = await AudioPool.createFromAsset(path: 'sfx/${s.name}.wav', maxPlayers: s == Sfx.hit ? 4 : 2);
+        // Low latency mode uses SoundPool on Android: instant and light, even
+        // with this many effects loaded.
+        _pools[s] = await AudioPool.createFromAsset(
+            path: 'sfx/${s.name}.wav', maxPlayers: s == Sfx.hit ? 4 : 2, playerMode: PlayerMode.lowLatency);
       } catch (_) {}
     }
     syncMusic();
@@ -37,7 +40,11 @@ class Sound {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - (_last[s] ?? 0) < 45) return;
     _last[s] = now;
-    _pools[s]?.start(volume: volume.clamp(0.0, 1.0)).then((_) {}, onError: (_) {});
+    // This mode does not report the end of a sound, so players go back to the
+    // pool after the longest effect.
+    _pools[s]?.start(volume: volume.clamp(0.0, 1.0)).then((stop) {
+      Future.delayed(const Duration(milliseconds: 1700), () => stop().catchError((_) {}));
+    }, onError: (_) {});
   }
 
   static Future<void> syncMusic() async {
