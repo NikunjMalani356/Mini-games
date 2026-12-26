@@ -28,7 +28,7 @@ enum LevelKind {
 /// Everything a game needs to build one level. The same spec always builds
 /// the same level, on every device.
 class LevelSpec {
-  LevelSpec(this.gameId, this.diff, this.level, {this.ease = 0, this.twoPlayers = false});
+  LevelSpec(this.gameId, this.diff, this.level, {this.ease = 0, this.attempt = 0, this.twoPlayers = false});
 
   final String gameId;
   final Difficulty diff;
@@ -36,6 +36,9 @@ class LevelSpec {
 
   /// Help given after repeated losses on the same level (0..0.2).
   final double ease;
+
+  /// Changes after a few failed tries, so a stuck player gets a fresh board.
+  final int attempt;
   final bool twoPlayers;
 
   /// Wave: warm up, build, HARD, relax, build, HARD, relax, ...
@@ -67,7 +70,7 @@ class LevelSpec {
 
   int get seed {
     var h = 17;
-    for (final c in '$gameId/${diff.name}/$level/${(ease * 100).round()}'.codeUnits) {
+    for (final c in '$gameId/${diff.name}/$level/$attempt'.codeUnits) {
       h = (h * 31 + c) % 1000000007;
     }
     return h;

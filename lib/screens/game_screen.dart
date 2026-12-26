@@ -97,7 +97,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   // ---- Level flow ----
 
   void _load() {
-    spec = LevelSpec(def.id, widget.diff, _level, ease: min(.2, (_fails ~/ 2) * .06), twoPlayers: widget.twoPlayers);
+    spec = LevelSpec(def.id, widget.diff, _level, ease: min(.2, (_fails ~/ 2) * .06), attempt: _fails ~/ 2, twoPlayers: widget.twoPlayers);
     game = def.create()
       ..host = this
       ..rng = Random(spec.seed);
@@ -152,6 +152,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
 
   void _restart() {
     if (_wipe.isAnimating) return;
+    if (!game.over) _fails++; // Starting over counts as a try as well.
     _wipe.value = 0;
     _go(_level);
   }
