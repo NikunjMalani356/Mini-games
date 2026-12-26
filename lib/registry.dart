@@ -4,6 +4,7 @@ import 'games/box_cut.dart';
 import 'games/maze_paint.dart';
 import 'games/memory.dart';
 import 'games/nonogram.dart';
+import 'games/number_sums.dart';
 import 'games/nuts_bolts.dart';
 import 'games/pet_parade.dart';
 import 'games/sliding.dart';
@@ -22,4 +23,5 @@ const allGames = <GameDef>[
   memoryDef,
   slidingDef,
   sudokuDef,
+  sumsDef,
 ];
