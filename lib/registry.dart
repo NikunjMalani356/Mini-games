@@ -7,6 +7,7 @@ import 'games/nonogram.dart';
 import 'games/nuts_bolts.dart';
 import 'games/pet_parade.dart';
 import 'games/sliding.dart';
+import 'games/sudoku.dart';
 import 'games/tile_match.dart';
 
 /// Every game in the collection, in menu order.
@@ -20,4 +21,5 @@ const allGames = <GameDef>[
   tilesDef,
   memoryDef,
   slidingDef,
+  sudokuDef,
 ];
