@@ -17,6 +17,7 @@ import 'games/ping_pong.dart';
 import 'games/sliding.dart';
 import 'games/snakes.dart';
 import 'games/sudoku.dart';
+import 'games/tic_tac_toe.dart';
 import 'games/tile_match.dart';
 import 'games/wood_blocks.dart';
 import 'games/word_guess.dart';
@@ -44,4 +45,5 @@ const allGames = <GameDef>[
   snakesDef,
   towerDef,
   pongDef,
+  ticDef,
 ];
