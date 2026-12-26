@@ -13,6 +13,7 @@ import 'games/number_sums.dart';
 import 'games/nuts_bolts.dart';
 import 'games/pet_parade.dart';
 import 'games/sliding.dart';
+import 'games/snakes.dart';
 import 'games/sudoku.dart';
 import 'games/tile_match.dart';
 import 'games/wood_blocks.dart';
@@ -38,4 +39,5 @@ const allGames = <GameDef>[
   colorBlocksDef,
   woodBlocksDef,
   fruitDef,
+  snakesDef,
 ];
