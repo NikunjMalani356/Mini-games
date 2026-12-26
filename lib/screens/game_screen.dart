@@ -215,6 +215,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   int get hints => _hints;
   @override
   int get best => Store.best(def.id, widget.diff);
+  @override
+  void submitBest(int v) {
+    if (!widget.twoPlayers) Store.submitBest(def.id, widget.diff, v);
+  }
 
   @override
   bool spendHint() {

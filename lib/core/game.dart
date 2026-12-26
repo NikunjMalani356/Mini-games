@@ -80,6 +80,7 @@ abstract class Host {
   bool spendHint();
   void toast(String s);
   int get best;
+  void submitBest(int v);
 }
 
 /// Base class of all games: one canvas, one update loop, pointer input.
