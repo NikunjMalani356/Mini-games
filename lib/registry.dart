@@ -1,6 +1,7 @@
 import 'core/game.dart';
 import 'games/arrow_escape.dart';
 import 'games/box_cut.dart';
+import 'games/game_2048.dart';
 import 'games/maze_paint.dart';
 import 'games/memory.dart';
 import 'games/nonogram.dart';
@@ -28,4 +29,5 @@ const allGames = <GameDef>[
   sumsDef,
   matchDef,
   mergeDef,
+  g2048Def,
 ];
