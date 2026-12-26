@@ -13,6 +13,7 @@ import 'games/pet_parade.dart';
 import 'games/sliding.dart';
 import 'games/sudoku.dart';
 import 'games/tile_match.dart';
+import 'games/word_guess.dart';
 
 /// Every game in the collection, in menu order.
 const allGames = <GameDef>[
@@ -30,4 +31,5 @@ const allGames = <GameDef>[
   matchDef,
   mergeDef,
   g2048Def,
+  wordDef,
 ];
