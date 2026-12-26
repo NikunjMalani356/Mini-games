@@ -1,0 +1,216 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'audio.dart';
+import 'draw.dart';
+import 'fx.dart';
+import 'level.dart';
+
+/// Which shelf of the home screen a game sits on.
+enum Shelf {
+  puzzle('Puzzle'),
+  numbers('Numbers'),
+  arcade('Arcade'),
+  versus('Versus'),
+  cards('Words & Cards');
+
+  const Shelf(this.label);
+  final String label;
+}
+
+/// Static description of one game in the collection.
+class GameDef {
+  const GameDef({
+    required this.id,
+    required this.title,
+    required this.shelf,
+    required this.color,
+    required this.goal,
+    required this.howTo,
+    required this.create,
+    required this.thumb,
+    this.twoPlayers = false,
+  });
+
+  final String id, title, goal;
+  final Shelf shelf;
+
+  /// Main colour: card, buttons and transitions.
+  final Color color;
+  final List<String> howTo;
+  final MiniGame Function() create;
+  final void Function(Canvas c, Size s) thumb;
+
+  /// Can two people play it on one phone?
+  final bool twoPlayers;
+}
+
+/// A round button under the board.
+class Tool {
+  Tool(this.icon, this.label, this.onTap, {this.badge, this.enabled = true, this.active = false, this.color});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? badge;
+  final bool enabled, active;
+  final Color? color;
+}
+
+/// A small label + value box above the board.
+class Chip2 {
+  Chip2(this.label, this.value, {this.color, this.active = false});
+  final String label, value;
+  final Color? color;
+  final bool active;
+}
+
+/// What the running game may ask of the screen that hosts it.
+abstract class Host {
+  LevelSpec get spec;
+  Fx get fx;
+
+  /// Rebuild header chips, hearts and tools.
+  void refresh();
+
+  /// Keep animating for [seconds] more.
+  void wake(double seconds);
+  void finish(bool won, {int stars, String? note});
+  void draw(String note);
+  int get hints;
+  bool spendHint();
+  void toast(String s);
+  int get best;
+}
+
+/// Base class of all games: one canvas, one update loop, pointer input.
+abstract class MiniGame {
+  late Host host;
+  late Random rng;
+  Size size = Size.zero;
+
+  /// Seconds since the board appeared.
+  double time = 0;
+  bool over = false;
+  bool started = false;
+
+  LevelSpec get spec => host.spec;
+  Fx get fx => host.fx;
+  bool get twoPlayers => spec.twoPlayers;
+
+  // ---- To be implemented by each game ----
+  Color get bg;
+  bool get darkBg => ThemeData.estimateBrightnessForColor(bg) == Brightness.dark;
+
+  /// Real time games repaint all the time; others sleep when nothing moves.
+  bool get realtime => false;
+  void start();
+
+  /// Called with the board size before the first paint and when it changes.
+  void layout() {}
+  void update(double dt) {}
+  void paint(Canvas c);
+  void onDown(Offset p) {}
+  void onMove(Offset p) {}
+  void onUp(Offset p) {}
+  List<Tool> tools() => const [];
+  List<Chip2> chips() => const [];
+  int get lives => 0;
+  int get maxLives => 0;
+
+  /// Performs one correct step. Used by the hint button and by the tests.
+  bool hint() => false;
+
+  // ---- Helpers ----
+  void sfx(Sfx s, {double volume = 1}) => Sound.play(s, volume: volume);
+  void buzz([int level = 0]) => Sound.buzz(level);
+  void wake([double s = 1]) => host.wake(s);
+  void refresh() => host.refresh();
+
+  void win({int stars = 3, String? note}) {
+    if (over) return;
+    over = true;
+    host.finish(true, stars: stars.clamp(1, 3), note: note);
+  }
+
+  void lose([String? note]) {
+    if (over) return;
+    over = true;
+    host.finish(false, note: note);
+  }
+
+  Tool hintTool({String label = 'Hint'}) =>
+      Tool(Icons.lightbulb_rounded, label, useHint, badge: '${host.hints}', color: Pal.sun);
+
+  void useHint() {
+    if (over || !ready) return;
+    if (host.hints <= 0) {
+      host.spendHint();
+      return;
+    }
+    if (hint()) {
+      host.spendHint();
+      sfx(Sfx.hint);
+      wake(1.5);
+      refresh();
+    }
+  }
+
+  /// Input is ignored until the board has flown in.
+  bool get ready => time > introLength && !over;
+  double get introLength => .75;
+
+  /// Scale 0..1 for piece [i] while the board builds itself.
+  double appear(num i, {double step = .012, double dur = .42}) =>
+      time > 4 ? 1 : max(0, backOut((time - .08 - i * step) / dur));
+
+  final _timers = <(double, VoidCallback)>[];
+
+  /// Runs [f] after [s] seconds of game time.
+  void after(double s, VoidCallback f) {
+    _timers.add((time + s, f));
+    wake(s + .8);
+  }
+
+  /// Advances the clock; called by the host.
+  void tick(double dt) {
+    time += dt;
+    if (_timers.isNotEmpty) {
+      final due = _timers.where((t) => t.$1 <= time).toList();
+      _timers.removeWhere((t) => t.$1 <= time);
+      for (final t in due) t.$2();
+    }
+    update(dt);
+  }
+
+  Offset get mid => size.center(Offset.zero);
+}
+
+/// A centred grid of square cells.
+class Grid {
+  Grid(this.cols, this.rows, this.cell, this.origin);
+
+  factory Grid.fit(Size s, int cols, int rows, {double pad = 14, double top = 0, double bottom = 0, double maxCell = 92}) {
+    final cell = [
+      (s.width - pad * 2) / cols,
+      (s.height - pad * 2 - top - bottom) / rows,
+      maxCell,
+    ].reduce(min);
+    return Grid(cols, rows, cell,
+        Offset((s.width - cell * cols) / 2, top + (s.height - top - bottom - cell * rows) / 2));
+  }
+
+  final int cols, rows;
+  final double cell;
+  final Offset origin;
+
+  Rect get rect => origin & Size(cell * cols, cell * rows);
+  Rect at(num c, num r) => Rect.fromLTWH(origin.dx + c * cell, origin.dy + r * cell, cell, cell);
+  Rect ofIndex(int i) => at(i % cols, i ~/ cols);
+  Offset center(num c, num r) => at(c, r).center;
+
+  /// Cell under [p] as an index, or -1.
+  int hit(Offset p) {
+    final c = ((p.dx - origin.dx) / cell).floor(), r = ((p.dy - origin.dy) / cell).floor();
+    return c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c;
+  }
+}
