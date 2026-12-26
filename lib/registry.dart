@@ -17,6 +17,7 @@ import 'games/number_sums.dart';
 import 'games/nuts_bolts.dart';
 import 'games/pet_parade.dart';
 import 'games/ping_pong.dart';
+import 'games/pool.dart';
 import 'games/sea_battle.dart';
 import 'games/sliding.dart';
 import 'games/snakes.dart';
@@ -54,4 +55,5 @@ const allGames = <GameDef>[
   dotsDef,
   mancalaDef,
   seaDef,
+  poolDef,
 ];
