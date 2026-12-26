@@ -21,6 +21,7 @@ import 'games/pool.dart';
 import 'games/sea_battle.dart';
 import 'games/sliding.dart';
 import 'games/snakes.dart';
+import 'games/soccer.dart';
 import 'games/sudoku.dart';
 import 'games/tic_tac_toe.dart';
 import 'games/tile_match.dart';
@@ -56,4 +57,5 @@ const allGames = <GameDef>[
   mancalaDef,
   seaDef,
   poolDef,
+  soccerDef,
 ];
