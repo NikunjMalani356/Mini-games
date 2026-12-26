@@ -5,6 +5,7 @@ import 'games/maze_paint.dart';
 import 'games/nonogram.dart';
 import 'games/nuts_bolts.dart';
 import 'games/pet_parade.dart';
+import 'games/tile_match.dart';
 
 /// Every game in the collection, in menu order.
 const allGames = <GameDef>[
@@ -14,4 +15,5 @@ const allGames = <GameDef>[
   mazeDef,
   nonogramDef,
   shikakuDef,
+  tilesDef,
 ];
