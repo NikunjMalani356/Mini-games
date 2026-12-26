@@ -7,6 +7,7 @@ import 'games/color_blocks.dart';
 import 'games/dots_boxes.dart';
 import 'games/fruit_merge.dart';
 import 'games/game_2048.dart';
+import 'games/guess_face.dart';
 import 'games/mancala.dart';
 import 'games/maze_paint.dart';
 import 'games/memory.dart';
@@ -58,4 +59,5 @@ const allGames = <GameDef>[
   seaDef,
   poolDef,
   soccerDef,
+  faceDef,
 ];
