@@ -78,7 +78,7 @@ class PongGame extends MiniGame {
     final off = ((ball0.dx - me.dx) / pr).clamp(-1.0, 1.0);
     _launch(ball0, tb.top - 6, _clampX(mid.dx + off * tb.width * .42 + _meV * .1));
     _swingMe = time;
-    _err = (rng.nextDouble() * 2 - 1) * pr * spec.lerp(1.55, .75);
+    _err = (rng.nextDouble() * 2 - 1) * pr * spec.lerp(2.5, .8);
     sfx(Sfx.hit);
     buzz(1);
     fx.burst(ball0, Colors.white, n: 6, speed: 130, size: 3);

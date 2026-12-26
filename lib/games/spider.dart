@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/audio.dart';
 import '../core/draw.dart';
 import '../core/game.dart';
+import '../logic/spider.dart';
 
 const spiderDef = GameDef(
   id: 'spider',
@@ -29,7 +30,7 @@ class _Card {
 }
 
 class SpiderGame extends MiniGame {
-  late int _sets, _n, _suits;
+  late int _sets, _n;
   late List<List<_Card>> _cols;
   final _stock = <_Card>[];
   final _done = <List<_Card>>[];
@@ -49,16 +50,20 @@ class SpiderGame extends MiniGame {
 
   @override
   void start() {
-    _sets = spec.lerpInt(2, 8);
-    _suits = spec.t < .3 ? 1 : (spec.t < .7 ? 2 : 4);
-    final (n, deals) = const [(6, 2), (7, 2), (8, 3), (8, 4), (9, 4), (10, 4), (10, 5)][_sets - 2];
-    _n = n;
-    _all = [for (var s = 0; s < _sets; s++) for (var r = 1; r <= 13; r++) _Card(r, s % _suits)];
-    final deck = [..._all]..shuffle(rng);
-    _stock.addAll(deck.take(n * deals));
-    final rest = deck.skip(n * deals).toList();
-    _cols = List.generate(n, (_) => []);
-    for (final (i, c) in rest.indexed) _cols[i % n].add(c);
+    final tier = (spec.t * 9.99).floor(), pool = SpiderTable.winnable[tier];
+    final (sets, suits) = SpiderTable.tiers[tier];
+    _sets = sets;
+    final t = SpiderTable.deal(pool[rng.nextInt(pool.length)], sets, suits);
+    _n = t.perDeal;
+    _all = [];
+    _Card card(int c) {
+      final x = _Card(c % 13 + 1, c ~/ 13);
+      _all.add(x);
+      return x;
+    }
+
+    _stock.addAll(t.stock.map(card));
+    _cols = [for (final c in t.cols) c.map(card).toList()];
     for (final c in _cols) c.last.up = true;
     for (final c in _all) c.flip = c.up ? 1 : 0;
   }
@@ -149,6 +154,7 @@ class SpiderGame extends MiniGame {
       final k = _runStart(i);
       if (c.length - k >= 13) {
         final run = c.sublist(c.length - 13);
+        _runAt = time;
         after(.3, () {
           if (!c.contains(run.first)) return;
           c.length -= 13;
@@ -180,6 +186,7 @@ class SpiderGame extends MiniGame {
       after(i * .05, () => sfx(Sfx.flip));
     }
     _moves++;
+    _runAt = time + .3;
     after(.6, () {
       for (var i = 0; i < _cols.length; i++) _settle(i);
     });
@@ -255,9 +262,37 @@ class SpiderGame extends MiniGame {
     _move(from, k, best);
   }
 
+  /// Steps of the last solution and the table they start from.
+  List<(int, int, int)> _plan = const [];
+  String _planKey = '';
+  double _runAt = -9;
+
+  SpiderTable _table() => SpiderTable(
+        [for (final c in _cols) [for (final x in c) x.suit * 13 + x.rank - 1]],
+        [for (final c in _cols) c.where((x) => !x.up).length],
+        [for (final x in _stock) x.suit * 13 + x.rank - 1],
+        _n,
+      )..done = _done.length;
+
   @override
   bool hint() {
-    if (_done.length == _sets) return false;
+    if (_done.length == _sets || time - _runAt < .5) return false;
+    final t = _table();
+    if (_plan.isEmpty || t.key != _planKey) _plan = SpiderTable.solve(t, _sets, width: 14, maxSteps: 200) ?? const [];
+    if (_plan.isNotEmpty) {
+      final (a, k, b) = _plan.first;
+      _plan = _plan.sublist(1);
+      a < 0 ? t.dealRow() : t.move(a, k, b);
+      _planKey = t.key;
+      if (a < 0) {
+        _deal();
+      } else {
+        _glow = _cols[a].sublist(k);
+        _glowAt = time;
+        _move(a, k, b);
+      }
+      return true;
+    }
     // First only moves that clearly help, then anything new.
     final best = _search(0) ?? (_stock.isEmpty ? _search(-99) : null);
     if (best == null) {

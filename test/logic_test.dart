@@ -12,6 +12,7 @@ import 'package:mini_games/logic/number_sums.dart';
 import 'package:mini_games/logic/nuts.dart';
 import 'package:mini_games/logic/pets.dart';
 import 'package:mini_games/logic/shikaku.dart';
+import 'package:mini_games/logic/spider.dart';
 import 'package:mini_games/logic/sudoku.dart';
 import 'package:mini_games/logic/tic.dart';
 import 'package:mini_games/logic/words.dart';
@@ -109,6 +110,19 @@ void main() {
 
     test('box cut has one solution', () {
       for (final r in seeds(15)) for (final n in [5, 7, 9]) expect(Shikaku.generate(r, n, n, 10).solutions(2), 1);
+    });
+
+    test('spider deals can be won', () {
+      for (var i = 0; i < 6; i++) {
+        final (sets, suits) = SpiderTable.tiers[i];
+        for (final seed in SpiderTable.winnable[i].take(3)) {
+          final t = SpiderTable.deal(seed, sets, suits), plan = SpiderTable.solve(t, sets, width: 25, maxSteps: 320);
+          expect(plan, isNotNull, reason: 'tier $i seed $seed');
+          for (final (a, k, b) in plan!) a < 0 ? t.dealRow() : t.move(a, k, b);
+          expect(t.done, sets);
+          expect(t.cols.every((c) => c.isEmpty), isTrue);
+        }
+      }
     });
 
     test('sudoku has one solution', () {
