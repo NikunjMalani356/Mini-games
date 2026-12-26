@@ -4,6 +4,7 @@ import 'games/bouncy_tower.dart';
 import 'games/box_cut.dart';
 import 'games/checkers.dart';
 import 'games/color_blocks.dart';
+import 'games/dots_boxes.dart';
 import 'games/fruit_merge.dart';
 import 'games/game_2048.dart';
 import 'games/maze_paint.dart';
@@ -48,4 +49,5 @@ const allGames = <GameDef>[
   pongDef,
   ticDef,
   checkersDef,
+  dotsDef,
 ];
