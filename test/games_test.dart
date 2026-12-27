@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mini_games/core/game.dart';
 import 'package:mini_games/core/level.dart';
-import 'package:mini_games/core/store.dart';
 import 'package:mini_games/registry.dart';
 import 'package:mini_games/screens/game_screen.dart';
 import 'package:mini_games/screens/home_screen.dart';
@@ -17,7 +16,7 @@ void main() {
   testWidgets('the menu opens', (t) async {
     await t.pumpWidget(const MaterialApp(home: HomeScreen()));
     await t.pump(const Duration(seconds: 2));
-    expect(find.text('PET PARADE'), findsOneWidget);
+    expect(find.text('ZOODOKU'), findsOneWidget);
   });
 
   for (final def in allGames) {
@@ -25,7 +24,6 @@ void main() {
       t.view.physicalSize = const Size(1080, 2280);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
-      Store.markSeen(def.id);
       for (final (i, d) in Difficulty.values.indexed) {
         late MiniGame game;
         await t.pumpWidget(MaterialApp(

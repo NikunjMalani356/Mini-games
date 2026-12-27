@@ -17,7 +17,9 @@ class Sound {
   static final _pools = <Sfx, AudioPool>{};
   static final _last = <Sfx, int>{};
   static AudioPlayer? _music;
-  static bool _paused = false;
+  static bool _paused = false, _musicLoaded = false;
+  static int _games = 0; // Open game screens; two can overlap during a transition.
+  static Future<void> _musicJob = Future.value();
 
   static Future<void> init() async {
     try {
@@ -47,14 +49,33 @@ class Sound {
     }, onError: (_) {});
   }
 
-  static Future<void> syncMusic() async {
+  /// The music belongs to the menus. A running game is silent apart from its
+  /// own effects.
+  static void enterGame() {
+    _games++;
+    syncMusic();
+  }
+
+  static void leaveGame() {
+    _games--;
+    syncMusic();
+  }
+
+  /// Starts or pauses the music to match the current state. The calls run one
+  /// after the other, so a slow start can never outlive a later pause.
+  static Future<void> syncMusic() => _musicJob = _musicJob.then((_) => _applyMusic());
+
+  static Future<void> _applyMusic() async {
     try {
-      if (Store.music && !_paused) {
+      if (!Store.music || _paused || _games > 0) {
+        await _music?.pause();
+      } else if (_musicLoaded) {
+        await _music!.resume();
+      } else {
         final p = _music ??= AudioPlayer();
         await p.setReleaseMode(ReleaseMode.loop);
         await p.play(AssetSource('sfx/music.wav'), volume: .22);
-      } else {
-        await _music?.pause();
+        _musicLoaded = true;
       }
     } catch (_) {}
   }

@@ -8,10 +8,15 @@ import 'screens/home_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await hideSystemBars();
   await Store.init();
   Sound.init(); // Loads in the background; the menu does not wait for it.
   runApp(const MiniGamesApp());
 }
+
+/// Full screen: no status bar and no system navigation bar. A swipe from the
+/// edge shows them for a moment, then they hide again by themselves.
+Future<void> hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
 class MiniGamesApp extends StatefulWidget {
   const MiniGamesApp({super.key, this.home = const HomeScreen()});
@@ -35,7 +40,11 @@ class _MiniGamesAppState extends State<MiniGamesApp> with WidgetsBindingObserver
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => Sound.setPaused(state != AppLifecycleState.resumed);
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    Sound.setPaused(!active);
+    if (active) hideSystemBars(); // Android brings the bars back after a pause.
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -48,7 +57,16 @@ class _MiniGamesAppState extends State<MiniGamesApp> with WidgetsBindingObserver
           scaffoldBackgroundColor: Pal.page,
         ),
         // Very large system fonts would break the boards, so growth is capped.
-        builder: (_, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.15, child: child!),
+        builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          // While a swipe shows the bars, they stay see-through instead of black.
+          value: SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarIconBrightness: Brightness.dark,
+            systemNavigationBarContrastEnforced: false,
+          ),
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.15, child: child!),
+        ),
         home: widget.home,
       );
 }

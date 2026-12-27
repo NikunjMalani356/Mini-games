@@ -20,21 +20,33 @@ const soccerDef = GameDef(
   ],
   create: SoccerGame.new,
   thumb: _thumb,
+  wide: true,
   twoPlayers: true,
 );
 
-const _fh = 1.5, _pr = .052, _br = .03, _gw = .19; // half goal width
+const _pr = .052, _br = .03, _gw = .19; // half goal width
 
 class SoccerGame extends MiniGame with Versus {
   late DiscWorld w;
   late Disc ball;
   late Rect f;
   late double u;
+
+  /// Length of the field in widths; a tall screen gets a longer field.
+  double _fh = 1.5;
+
+  /// How far the field has stepped back: 0 fills the board, 1 is a full pull.
+  double _far = 0;
+  double get _scale => 1 - .28 * _far;
   int _a = 0, _b = 0, _need = 1, _shots = 0;
   Disc? _sel;
   Offset _pull = Offset.zero, _from = Offset.zero;
   bool _rolling = false, _scored = false;
   double _kickAt = 0, _goalAt = -9;
+
+  /// The turning rings around the team whose turn it is: 0 hidden, 1 shown.
+  double _ring = 0;
+  bool get _pulls => _sel != null && _pull.distance > u * .03;
 
   @override
   Color get bg => const Color(0xFF3F8FC4);
@@ -50,11 +62,11 @@ class SoccerGame extends MiniGame with Versus {
   void _place() {
     const f1 = [Offset(.5, 1.4), Offset(.25, 1.18), Offset(.75, 1.18), Offset(.38, .95), Offset(.62, .95)];
     final n2 = twoPlayers ? 5 : spec.lerpInt(3, 5);
-    ball = Disc(const Offset(.5, _fh / 2), _br, 0, mass: .42);
+    ball = Disc(Offset(.5, _fh / 2), _br, 0, mass: .42);
     w = DiscWorld([
       ball,
-      for (final p in f1) Disc(p, _pr, 1),
-      for (final p in f1.take(n2)) Disc(Offset(1 - p.dx, _fh - p.dy), _pr, 2),
+      for (final p in f1) Disc(Offset(p.dx, p.dy * _fh / 1.5), _pr, 1),
+      for (final p in f1.take(n2)) Disc(Offset(1 - p.dx, _fh * (1 - p.dy / 1.5)), _pr, 2),
     ], friction: .5, bounce: .82, walls: (d) => _wall(d, true), onHit: (a, b, s) {
       if (s < .06) return;
       if (a.kind == 0 || b.kind == 0) {
@@ -102,7 +114,7 @@ class SoccerGame extends MiniGame with Versus {
     _goalAt = time;
     side == 1 ? _a++ : _b++;
     fx.say('GOAL!', mid, side == 1 ? Pal.sun : Colors.white, size: 58);
-    fx.burst(_px(Offset(.5, side == 1 ? 0 : _fh)), side == 1 ? p1Color : p2Color, stars: true, n: 30, speed: 280);
+    fx.burst(_onScreen(Offset(.5, side == 1 ? 0 : _fh)), side == 1 ? p1Color : p2Color, stars: true, n: 30, speed: 280);
     fx.shake(12);
     sfx(side == 1 || twoPlayers ? Sfx.goal : Sfx.lose);
     buzz(2);
@@ -121,15 +133,25 @@ class SoccerGame extends MiniGame with Versus {
 
   @override
   void layout() {
-    final h = size.height - 44;
-    u = min(size.width - 40, (h - 78) / _fh);
-    f = Rect.fromCenter(center: Offset(size.width / 2, 42 + h / 2), width: u, height: u * _fh);
+    // The goals need another tenth of the width at both ends.
+    final w0 = size.width - 20, h0 = size.height - 12, was = _fh;
+    _fh = (h0 / w0 - .2).clamp(1.5, 1.72);
+    u = min(w0, h0 / (_fh + .2));
+    f = Rect.fromCenter(center: mid, width: u, height: u * _fh);
+    for (final d in w.discs) d.p = Offset(d.p.dx, d.p.dy * _fh / was);
   }
 
   Offset _px(Offset p) => f.topLeft + p * u;
 
+  /// The same point where the zoomed field really shows it.
+  Offset _onScreen(Offset p) => f.center + (_px(p) - f.center) * _scale;
+
   @override
   List<Chip2> chips() => versusChips([Chip2('Goals', '$_need')]);
+  @override
+  bool get sideScore => true;
+  @override
+  String get headNote => 'First to $_need';
 
   @override
   bool get canTouch => super.canTouch && !_rolling;
@@ -140,7 +162,7 @@ class SoccerGame extends MiniGame with Versus {
     var bd = u * .11;
     for (final d in w.discs) {
       if (d.kind != turn) continue;
-      final l = (_px(d.p) - p).distance;
+      final l = (_onScreen(d.p) - p).distance;
       if (l < bd) {
         bd = l;
         _sel = d;
@@ -252,6 +274,13 @@ class SoccerGame extends MiniGame with Versus {
   @override
   void update(double dt) {
     if (_botPull != null) _pull = approachO(_pull, _botPull!, dt, 7);
+    // They leave as soon as a player is pulled and come back with the next turn.
+    final hide = _pulls || _rolling || _scored || over;
+    _ring = approach(_ring, hide ? 0 : 1, dt, hide ? 18 : 8);
+    // The field steps back as far as the player is pulled.
+    final to = _sel == null ? 0.0 : clamp01(_pull.distance / (u * .4));
+    if (_far != to) _far = approach(_far, to, dt, to > 0 ? 20 : 7);
+    if (!over) wake(.3);
     if (!_rolling) return;
     w.advance(dt);
     wake(.6);
@@ -263,7 +292,15 @@ class SoccerGame extends MiniGame with Versus {
 
   @override
   void paint(Canvas c) {
-    banner(c, Offset(size.width / 2, 20));
+    c.save();
+    c.translate(f.center.dx, f.center.dy);
+    c.scale(_scale);
+    c.translate(-f.center.dx, -f.center.dy);
+    _scene(c);
+    c.restore();
+  }
+
+  void _scene(Canvas c) {
     final k = appear(0, dur: .5);
     if (k <= 0) return;
     c.save();
@@ -273,23 +310,27 @@ class SoccerGame extends MiniGame with Versus {
     _field(c, f, time - _goalAt);
     c.restore();
     final s = _sel;
-    if (s != null && _pull.distance > u * .03) {
+    if (s != null && _pulls) {
       final p = _px(s.p), d = -_pull / _pull.distance, l = _pull.distance * 1.7, n = Offset(-d.dy, d.dx), t = _pull.distance / (u * .4);
       final col = Color.lerp(Pal.sun, Pal.red, t)!;
       final a = p + d * (_pr * u * 1.2), b = p + d * (_pr * u * 1.2 + l);
       c.drawPath(polygon([a + n * 5, a - n * 5, b - n * 9, b - n * 19, b + d * 24, b + n * 19, b + n * 9]), fill(alpha(col, .85)));
     }
+    double grown(int i) => max(0.0, backOut((time - _kickAt - (_kickAt == 0 ? .35 : 0) - i * .05) / .35));
+    if (_ring > .01) {
+      for (final (i, d) in w.discs.indexed) {
+        if (d.kind == turn) _turnRing(c, _px(d.p), _pr * u * grown(i), time * 1.1 + i * .37, _ring);
+      }
+    }
     for (final (i, d) in w.discs.indexed) {
-      final e = max(0.0, backOut((time - _kickAt - (_kickAt == 0 ? .35 : 0) - i * .05) / .35));
+      final e = grown(i);
       if (e <= 0) continue;
       final p = _px(d.p);
       if (d.kind == 0) {
         c.drawCircle(p + const Offset(2, 5), _br * u * e, fill(alpha(Pal.ink, .3)));
         _football(c, p, _br * u * e, d);
       } else {
-        final on = canTouch && d.kind == turn;
-        _player(c, p, _pr * u * e, d.kind, d.spin, glow: d == s ? 1 : (on ? .35 + .25 * sin(time * 5) : 0));
-        if (on) wake(.3);
+        _player(c, p, _pr * u * e, d.kind, d.spin, glow: d == s ? 1 : 0);
       }
     }
   }
@@ -330,6 +371,15 @@ void _field(Canvas c, Rect f, double since) {
   }
 }
 
+/// Seven dashes that turn around a player with radius [r].
+void _turnRing(Canvas c, Offset p, double r, double angle, double show) {
+  if (r <= 0) return;
+  final at = Rect.fromCircle(center: p, radius: r * (1.12 + .22 * show)), dash = stroke(alpha(Colors.black, show), r * .19);
+  for (var i = 0; i < 7; i++) {
+    c.drawArc(at, angle + i * 2 * pi / 7, .5, false, dash);
+  }
+}
+
 void _player(Canvas c, Offset p, double r, int kind, double spin, {double glow = 0}) {
   final col = kind == 1 ? p1Color : p2Color;
   if (glow > 0) c.drawCircle(p, r * 1.28, fill(alpha(Colors.white, glow * .8)));
@@ -359,15 +409,27 @@ void _football(Canvas c, Offset p, double r, Disc d) {
   c.restore();
 }
 
+/// The goal of the real field, close up: a red player has just sent the ball in.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .54;
-  final f = Rect.fromCenter(center: s.center(Offset.zero), width: u, height: u * 1.24);
-  c.save();
-  c.translate(f.center.dx, f.center.dy);
-  c.rotate(.3);
-  c.translate(-f.center.dx, -f.center.dy);
+  flatArt = false; // This picture is the game itself, shading included.
+  final k = min(s.width, s.height * 1.15), u = k * 1.5;
+  final f = Rect.fromLTWH(-u / 2, 0, u, u * 1.5);
+  Offset at(double x, double y) => f.topLeft + Offset(x * u, y * u);
+  c.translate(s.width / 2, k * .238);
+  c.rotate(-.13);
   _field(c, f, 9);
-  for (final (x, y, k) in [(.5, .12, 2), (.22, .36, 2), (.78, .36, 2), (.3, .82, 1), (.72, .86, 1), (.5, 1.1, 1)]) _player(c, f.topLeft + Offset(x * u, y * u), u * .085, k, 0);
-  _football(c, f.topLeft + Offset(.52 * u, .62 * u), u * .06, Disc(Offset.zero, 1, 0));
-  c.restore();
+
+  final r = k * .098, red = at(.375, .31), ball = at(.5, .035), way = (ball - red) / (ball - red).distance;
+  // The way of the ball, wider and brighter towards the ball.
+  final n = Offset(-way.dy, way.dx), a = red + way * r * 1.5;
+  c.drawPath(
+      polygon([a + n * r * .12, a - n * r * .12, ball - n * r * .56, ball + n * r * .56]),
+      Paint()..shader = LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [alpha(Colors.white, .1), alpha(Colors.white, .75)]).createShader(Rect.fromPoints(a, ball)));
+  _turnRing(c, red, r, .2, 1);
+  _player(c, red, r, 1, .25);
+  _player(c, at(.66, .13), r, 2, -.2);
+  _player(c, at(.265, .12), r, 2, .5);
+  _player(c, at(.665, .345), r, 1, 0);
+  c.drawCircle(ball + Offset(r * .1, r * .16), r * .6, fill(alpha(Pal.ink, .3)));
+  _football(c, ball, r * .6, Disc(Offset.zero, 1, 0)..sx = -.25..sy = .3..sz = .92);
 }

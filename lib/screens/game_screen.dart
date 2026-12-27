@@ -8,6 +8,9 @@ import '../core/fx.dart';
 import '../core/game.dart';
 import '../core/level.dart';
 import '../core/store.dart';
+import '../core/zoo.dart' show zooReload;
+import '../registry.dart' show liveDef;
+import 'home_screen.dart' show SettingsSheet;
 import 'ui.dart';
 
 const hintPrice = 20;
@@ -17,7 +20,10 @@ class _Tick extends ChangeNotifier {
 }
 
 class _Result {
-  _Result(this.won, this.stars, this.title, this.note, this.coins, {this.isDraw = false});
+  _Result(this.won, this.stars, this.title, this.note, this.coins, {this.isDraw = false, this.score});
+
+  /// Set for an endless run.
+  final int? score;
   final bool won, isDraw;
   final int stars, coins;
   final String title;
@@ -51,6 +57,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   late LevelSpec spec;
   late MiniGame game;
   late int _level;
+
+  /// Best score before this run began.
+  int _oldBest = 0;
   int _fails = 0, _hints = 3, _pointer = -1;
   int _run = 0;
   double _awake = 0;
@@ -59,14 +68,16 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   String? _toast;
   bool _swapped = true, _paused = false;
 
-  GameDef get def => widget.def;
+  GameDef get def => liveDef(widget.def);
   Color get _onBg => game.darkBg ? Colors.white : Pal.slate;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _level = widget.startLevel ?? (widget.twoPlayers ? 1 : Store.level(def.id, widget.diff));
+    Sound.enterGame();
+    _level = widget.startLevel ?? (widget.twoPlayers || def.endless ? 1 : Store.level(def.id, widget.diff));
+    if (def.endless) _level = 1;
     if (!widget.twoPlayers) {
       Store.lastGame = def.id;
       Store.lastDiff = widget.diff;
@@ -79,9 +90,22 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     _wipe.forward();
   }
 
+  /// Hot reload while developing: the running game was set up by the old code,
+  /// so the level starts again with the new one.
+  @override
+  void reassemble() {
+    super.reassemble();
+    clearTextCache();
+    zooReload();
+    _load();
+    game.started = _swapped;
+    wake(3);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Sound.leaveGame();
     _ticker.dispose();
     _wipe.dispose();
     _frame.dispose();
@@ -101,7 +125,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
         ease: min(.2, (_fails ~/ 2) * .06), attempt: _fails ~/ 2, twoPlayers: widget.twoPlayers);
     game = def.create()
       ..host = this
-      ..rng = Random(spec.seed);
+      ..rng = def.endless ? Random() : Random(spec.seed);
+    _oldBest = best;
     _hints = 3;
     _result = null;
     _run++;
@@ -122,10 +147,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
       game.started = true;
       Sound.play(Sfx.start, volume: .8);
       wake(2.2);
-      if (!Store.seen(def.id)) {
-        Store.markSeen(def.id);
-        WidgetsBinding.instance.addPostFrameCallback((_) => _help());
-      }
     }
     _frame.ping();
   }
@@ -158,8 +179,31 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     _go(_level);
   }
 
+  /// An endless run is over: the score is the result.
+  void _finishEndless(String? note) {
+    final run = _run, score = game.softScore ?? 0, record = score > _oldBest;
+    wake(4);
+    submitBest(score);
+    fx.shake(12);
+    Sound.play(Sfx.lose);
+    Sound.buzz(2);
+    final coins = score ~/ 4;
+    Store.coins += coins;
+    refresh();
+    Future.delayed(const Duration(milliseconds: 1000), () {
+      if (!mounted || run != _run) return;
+      if (record) {
+        fx.confetti(MediaQuery.sizeOf(context));
+        Sound.play(Sfx.win);
+        wake(4);
+      }
+      setState(() => _result = _Result(false, 0, record ? 'New best!' : 'Game over', note, coins, score: score));
+    });
+  }
+
   @override
   void finish(bool won, {int stars = 3, String? note}) {
+    if (def.endless) return _finishEndless(note);
     final run = _run;
     wake(4);
     if (won) {
@@ -279,13 +323,31 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     if (_awake <= 0 && !fx.busy && !(game.realtime && !game.over)) _ticker.stop();
   }
 
-  void _help() {
-    if (!mounted) return;
+  /// Settings with the actions of this game, behind the gear of the light header.
+  void _settings() {
     _paused = true;
-    popSheet(context, (c) => HelpSheet(def: def)).then((_) {
-      _paused = false;
+    Widget action(BuildContext c, String s, Color color, VoidCallback f) => Expanded(
+          child: PressButton(
+              color: color,
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
+              onTap: () {
+                Navigator.of(c).pop();
+                f();
+              },
+              child: FittedBox(fit: BoxFit.scaleDown, child: Label(s, size: 14.5, color: Colors.white))),
+        );
+    popSheet(
+        context,
+        (c) => SettingsSheet(extra: [
+              const SizedBox(height: 14),
+              Row(children: [
+                action(c, 'Restart', Pal.blue, _restart),
+              ]),
+            ])).then((_) {
+      if (!mounted) return;
       _last = Duration.zero;
-      if (mounted) wake(1.5);
+      _paused = false;
+      wake(1);
     });
   }
 
@@ -326,6 +388,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     c.restore();
   }
 
+  void _paintWorld(Canvas c, Size s) {
+    if (!game.started || game.size.isEmpty) return;
+    final o = _boardOffset, k = fx.shakeOffset;
+    c.save();
+    c.translate(o.dx + k.dx, o.dy + k.dy);
+    game.paintWorld(c, (-o & s).inflate(16));
+    c.restore();
+  }
+
   Offset get _boardOffset {
     final b = _boardKey.currentContext?.findRenderObject() as RenderBox?;
     final root = context.findRenderObject() as RenderBox?;
@@ -337,15 +408,26 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   Widget build(BuildContext context) {
     final chips = game.chips();
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: game.darkBg ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      // The ready-made styles paint the navigation bar black, so clear it.
+      value: (game.darkBg ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: game.darkBg ? Brightness.light : Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+      ),
       child: Material(
         child: Stack(children: [
-          Positioned.fill(child: ColoredBox(color: game.bg)),
+          // Some games change their background with the turn.
+          Positioned.fill(child: AnimatedContainer(duration: const Duration(milliseconds: 380), color: game.bg)),
+          if (game.fullScreen)
+            Positioned.fill(
+              child: RepaintBoundary(child: CustomPaint(painter: PaintFn(_paintWorld, repaint: _frame, live: true))),
+            ),
           SafeArea(
             child: Column(children: [
               _header(),
-              if (chips.isNotEmpty) _chipRow(chips),
-              if (game.maxLives > 0) _hearts(),
+              if (chips.isNotEmpty && !game.sideScore) _chipRow(chips),
+              if (game.maxLives > 0 && game.softInk == null) _hearts(),
               Expanded(
                 child: Listener(
                   behavior: HitTestBehavior.opaque,
@@ -359,7 +441,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                   ),
                 ),
               ),
-              _tools(),
+              if (game.sideScore)
+                Stack(alignment: Alignment.center, children: [
+                  SizedBox(width: double.infinity, child: Center(heightFactor: 1, child: _tools())),
+                  Positioned(left: 0, child: _scoreTab(chips.first, chips.last)),
+                ])
+              else
+                _tools(),
             ]),
           ),
           Positioned.fill(
@@ -394,14 +482,50 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     );
   }
 
-  Widget _header() {
+  /// The light header: back, level, score, settings.
+  Widget _softHeader(Color ink) {
+    Widget part(String s, String v, [IconData? icon]) => Expanded(
+          child: Column(children: [
+            Label(s, size: 16.5, color: ink, bold: false),
+            const SizedBox(height: 1),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(children: [
+                if (icon != null) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(icon, size: 19, color: ink)),
+                Label(v, size: 21, heavy: true, color: ink),
+              ]),
+            ),
+          ]),
+        );
     final k = spec.kind;
-    final tag = widget.twoPlayers ? '2 PLAYERS' : spec.diff.label.toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      child: Row(children: [
+        _lift(RoundIcon(Icons.arrow_back_rounded, () => Navigator.of(context).pop(), size: 46, iconColor: ink, tip: 'Back')),
+        const SizedBox(width: 18),
+        part('Level', '$_level', k == LevelKind.normal ? null : (k == LevelKind.relax ? Icons.spa_rounded : Icons.local_fire_department_rounded)),
+        part('Score', '${game.softScore ?? 0}'),
+        const SizedBox(width: 18),
+        _lift(RoundIcon(Icons.settings_rounded, _settings, size: 46, iconColor: ink, tip: 'Settings')),
+      ]),
+    );
+  }
+
+  /// The faint warm glow under the white buttons of the light look.
+  Widget _lift(Widget w) => DecoratedBox(
+      decoration: const BoxDecoration(
+          shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x33E3A987), blurRadius: 8, offset: Offset(0, 3))]),
+      child: w);
+
+  Widget _header() {
+    if (game.softInk case final ink?) return _softHeader(ink);
+    final k = spec.kind;
+    final note = game.headNote;
+    final tag = '${widget.twoPlayers ? '2 PLAYERS' : spec.diff.label.toUpperCase()}${note == null ? '' : '  •  ${note.toUpperCase()}'}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
       child: Row(children: [
         RoundIcon(Icons.chevron_left_rounded, () => Navigator.of(context).pop(), size: 48, tip: 'Back'),
-        const SizedBox(width: 48 + 8),
         Expanded(
           child: Column(children: [
             Container(
@@ -418,20 +542,39 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                     padding: const EdgeInsets.only(right: 5),
                     child: Icon(k == LevelKind.relax ? Icons.spa_rounded : Icons.local_fire_department_rounded, size: 20, color: _onBg),
                   ),
-                Label(widget.twoPlayers ? 'Round $_level' : 'Level $_level', size: 20, color: _onBg),
+                if (def.endless)
+                  Padding(
+                      padding: const EdgeInsets.only(right: 5), child: Icon(Icons.emoji_events_rounded, size: 21, color: _onBg)),
+                Label(def.endless ? 'Best $best' : (widget.twoPlayers ? 'Round $_level' : 'Level $_level'), size: 20, color: _onBg),
               ]),
             ),
           ]),
         ),
-        RoundIcon(Icons.question_mark_rounded, _help, size: 48, tip: 'How to play'),
-        const SizedBox(width: 8),
         RoundIcon(Icons.replay_rounded, _restart, size: 48, tip: 'Restart'),
       ]),
     );
   }
 
   /// Dark box behind scores; a deeper tone of the game's own color.
-  Color get _box => Color.lerp(game.bg, const Color(0xFF1B2028), game.darkBg ? .6 : .68)!;
+  Color get _box => game.fullScreen ? const Color(0x80000000) : Color.lerp(game.bg, const Color(0xFF1B2028), game.darkBg ? .6 : .68)!;
+
+  /// The score as half a disc on the edge of the screen. It is turned so that
+  /// each number stands on the side of its own goal.
+  Widget _scoreTab(Chip2 a, Chip2 b) => Container(
+        width: 43,
+        height: 86,
+        padding: const EdgeInsets.only(right: 7),
+        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.horizontal(right: Radius.circular(43))),
+        child: RotatedBox(
+          quarterTurns: 3,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Label(a.value, size: 23, heavy: true, color: a.color!),
+            Container(
+                width: 7, height: 7, margin: const EdgeInsets.symmetric(horizontal: 6), decoration: const BoxDecoration(color: Pal.slate, shape: BoxShape.circle)),
+            Label(b.value, size: 23, heavy: true, color: b.color!),
+          ]),
+        ),
+      );
 
   Widget _chipRow(List<Chip2> chips) {
     Widget one(Chip2 h, {bool side = false}) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -517,10 +660,29 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         for (final (n, t) in list.indexed)
-          if (!t.toggle) drop('$n', _tool(t)) else if (t == toggles.first) drop('$n', _togglePill(toggles)),
+          if (!t.toggle) drop('$n', game.softInk == null ? _tool(t) : _softTool(t, game.softInk!)) else if (t == toggles.first) drop('$n', _togglePill(toggles)),
       ]),
     );
   }
+
+  Widget _softTool(Tool t, Color ink) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Stack(clipBehavior: Clip.none, children: [
+          _lift(RoundIcon(t.icon, t.enabled ? t.onTap : null,
+              size: 64, tip: t.label, iconColor: t.enabled ? (t.color ?? ink) : alpha(ink, .22))),
+          if (t.badge != null)
+            Positioned(
+              right: -7,
+              top: -5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(color: const Color(0xFFE93B3B), borderRadius: BorderRadius.circular(12)),
+                child: Label(t.badge!, size: 14, color: Colors.white),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 5),
+        Label(t.label, size: 12, color: alpha(ink, t.enabled ? 1 : .45)),
+      ]);
 
   Widget _tool(Tool t) => Column(mainAxisSize: MainAxisSize.min, children: [
         Stack(clipBehavior: Clip.none, children: [
@@ -533,7 +695,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
         ]),
         const SizedBox(height: 4),
         SizedBox(
-            width: 92, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Label(t.label, size: 12, color: _onBg)))),
+            width: 92,
+            child: Center(
+              child: Container(
+                padding: game.fullScreen ? const EdgeInsets.symmetric(horizontal: 9, vertical: 2) : EdgeInsets.zero,
+                decoration: game.fullScreen ? BoxDecoration(color: _box, borderRadius: BorderRadius.circular(10)) : null,
+                child: FittedBox(fit: BoxFit.scaleDown, child: Label(t.label, size: 12, color: _onBg)),
+              ),
+            )),
       ]);
 
   /// Two or more modes in one pill; the active one sits in a white circle.
@@ -619,6 +788,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                     ),
                   ),
                 Label(r.title, size: 27, heavy: true),
+                if (r.score != null) ...[
+                  Label('${(r.score! * easeOut((t - .15) / .5)).round()}', size: 64, heavy: true, color: Pal.plum),
+                  if (r.score! <= _oldBest) Label('Best $_oldBest', size: 17, color: Pal.slate),
+                  const SizedBox(height: 4),
+                ],
                 const SizedBox(height: 4),
                 Label(
                     r.note ??
@@ -650,7 +824,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                             ? 'NEXT ROUND'
                             : r.won
                                 ? 'NEXT LEVEL'
-                                : 'TRY AGAIN',
+                                : (def.endless ? 'PLAY AGAIN' : 'TRY AGAIN'),
                         size: 18,
                         heavy: true,
                         color: Colors.white),
@@ -718,7 +892,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
           c.drawPath(starPath(Offset.zero, 40), p);
       }
     });
-    text(c, widget.twoPlayers ? 'Round $_level' : 'Level $_level', m, 46, alpha(Colors.white, a), scale: .7 + .3 * pop);
+    text(c, def.endless ? spec.diff.label : (widget.twoPlayers ? 'Round $_level' : 'Level $_level'), m, 46, alpha(Colors.white, a), scale: .7 + .3 * pop);
     text(
         c,
         widget.twoPlayers
@@ -794,42 +968,4 @@ class WaveStrip extends StatelessWidget {
           }),
         ),
       );
-}
-
-class HelpSheet extends StatelessWidget {
-  const HelpSheet({super.key, required this.def});
-  final GameDef def;
-
-  @override
-  Widget build(BuildContext context) => Sheet(children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: SizedBox(
-              width: 130, height: 110, child: ColoredBox(color: def.card, child: CustomPaint(painter: PaintFn(def.picture)))),
-        ),
-        const SizedBox(height: 12),
-        Label(def.title, size: 24),
-        const SizedBox(height: 10),
-        for (final (i, h) in def.howTo.indexed)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: Pal.plum, shape: BoxShape.circle),
-                  child: Label('${i + 1}', size: 13, color: Colors.white)),
-              const SizedBox(width: 10),
-              Expanded(child: Label(h, size: 15.5, bold: false, align: TextAlign.left)),
-            ]),
-          ),
-        const SizedBox(height: 14),
-        SizedBox(
-            width: double.infinity,
-            child: PressButton(
-                color: Pal.go,
-                onTap: () => Navigator.of(context).pop(),
-                child: const Label('GOT IT', size: 18, heavy: true, color: Colors.white))),
-      ]);
 }

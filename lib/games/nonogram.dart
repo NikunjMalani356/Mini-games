@@ -7,7 +7,7 @@ import '../logic/nonogram.dart';
 
 const nonogramDef = GameDef(
   id: 'nonogram',
-  title: 'Picture Logic',
+  title: 'Nonogram',
   color: Color(0xFF3F7CF4),
   card: Color(0xFF68D2FA),
   ink: Color(0xFF075988),
@@ -19,6 +19,7 @@ const nonogramDef = GameDef(
   ],
   create: NonogramGame.new,
   thumb: _thumb,
+  wide: true,
 );
 
 class NonogramGame extends MiniGame {
@@ -229,15 +230,45 @@ class NonogramGame extends MiniGame {
   }
 }
 
+/// A real little puzzle, close up: the numbers on the edges and the heart they give.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .078;
-  final p = Nonogram.pictures['Butterfly']!;
-  final o = Offset((s.width - u * 10) / 2, (s.height - u * 10) / 2);
-  rr(c, (o & Size(u * 10, u * 10)).inflate(5), 8, Colors.white);
-  for (var y = 0; y < 10; y++) {
-    for (var x = 0; x < 10; x++) {
-      final r = Rect.fromLTWH(o.dx + x * u, o.dy + y * u, u - .8, u - .8);
-      c.drawRect(r, fill(p[y][x] == '#' ? shade(y < 6 ? Pal.orange : Pal.pink, .25 - (y % 6) * .08) : const Color(0xFFE6ECFB)));
+  const art = ['.#.#.', '#####', '#####', '.###.', '..#..'], n = 5;
+  const ink = Color(0xFF27336B);
+  final k = min(s.width, s.height * 1.15), u = k * .163;
+  bool on(int x, int y) => art[y][x] == '#';
+  List<int> groups(Iterable<bool> line) {
+    final out = <int>[];
+    var run = 0;
+    for (final v in [...line, false]) {
+      if (v) {
+        run++;
+      } else if (run > 0) {
+        out.add(run);
+        run = 0;
+      }
+    }
+    return out;
+  }
+
+  c.translate(s.width / 2 - k * .265, k * .245);
+  c.rotate(-.1);
+  for (var i = 0; i < n; i++) {
+    final row = groups([for (var x = 0; x < n; x++) on(x, i)]).reversed, col = groups([for (var y = 0; y < n; y++) on(i, y)]).reversed;
+    rr(c, Rect.fromLTRB(-u * 1.18, i * u + u * .05, -u * .1, (i + 1) * u - u * .05), u * .2, Colors.white);
+    rr(c, Rect.fromLTRB(i * u + u * .05, -u * 1.02, (i + 1) * u - u * .05, -u * .1), u * .2, Colors.white);
+    for (final (j, v) in row.indexed) text(c, '$v', Offset(-u * (row.length == 1 ? .64 : .4 + j * .48), (i + .5) * u), u * .52, ink);
+    for (final (j, v) in col.indexed) text(c, '$v', Offset((i + .5) * u, -u * (.56 + j * .5)), u * .52, ink);
+  }
+  rr(c, Rect.fromLTWH(0, 0, u * n, u * n).inflate(u * .07), u * .14, ink);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final r = Rect.fromLTWH(x * u, y * u, u, u).deflate(u * .02);
+      c.drawRect(r, fill(Colors.white));
+      if (on(x, y)) {
+        rr(c, r.deflate(u * .04), u * .12, Color.lerp(const Color(0xFFFF5C8D), const Color(0xFFE8286B), y / 4)!);
+      } else {
+        cross(c, r.center, u * .17, const Color(0xFF9FB0DD), u * .08);
+      }
     }
   }
 }

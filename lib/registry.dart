@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'core/game.dart';
 import 'games/arrow_escape.dart';
 import 'games/bouncy_tower.dart';
@@ -33,21 +34,22 @@ import 'games/word_guess.dart';
 /// Every game in the collection, in menu order.
 const allGames = <GameDef>[
   petsDef,
+  sudokuDef,
+  towerDef,
+  matchDef,
+  poolDef,
+  soccerDef,
+  nonogramDef,
+  tilesDef,
+  shikakuDef,
   nutsDef,
   snakesDef,
   arrowsDef,
   mazeDef,
-  towerDef,
-  nonogramDef,
-  shikakuDef,
-  matchDef,
   colorBlocksDef,
   faceDef,
   fruitDef,
-  sudokuDef,
-  tilesDef,
   checkersDef,
-  poolDef,
   memoryDef,
   slidingDef,
   pongDef,
@@ -61,5 +63,8 @@ const allGames = <GameDef>[
   wordDef,
   seaDef,
   ticDef,
-  soccerDef,
 ];
+
+/// The current version of [d]. Screens that are already open keep the object
+/// they were given, so after a hot reload they would show old texts and colors.
+GameDef liveDef(GameDef d) => kDebugMode ? allGames.firstWhere((g) => g.id == d.id, orElse: () => d) : d;

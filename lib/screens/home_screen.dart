@@ -134,7 +134,10 @@ Route<void> slideRoute(Widget w) => PageRouteBuilder(
     );
 
 class SettingsSheet extends StatefulWidget {
-  const SettingsSheet({super.key});
+  const SettingsSheet({super.key, this.extra = const []});
+
+  /// More rows above the button, such as the actions of a running game.
+  final List<Widget> extra;
 
   @override
   State<SettingsSheet> createState() => _SettingsSheetState();
@@ -167,6 +170,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
           Sound.syncMusic();
         }),
         _row(Icons.vibration_rounded, 'Vibration', Store.haptic, (v) => Store.haptic = v),
+        ...widget.extra,
         const SizedBox(height: 16),
         SizedBox(
             width: double.infinity,

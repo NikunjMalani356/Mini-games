@@ -7,7 +7,7 @@ import '../logic/shikaku.dart';
 
 const shikakuDef = GameDef(
   id: 'shikaku',
-  title: 'Box Cut',
+  title: 'Shikaku',
   color: Color(0xFF3A3D98),
   card: Color(0xFF241F59),
   ink: Color(0xFFDA6093),
@@ -19,6 +19,7 @@ const shikakuDef = GameDef(
   ],
   create: ShikakuGame.new,
   thumb: _thumb,
+  wide: true,
 );
 
 const _tones = [Pal.coral, Pal.sky, Pal.sun, Pal.green, Pal.violet, Pal.orange, Pal.pink, Pal.teal];
@@ -179,17 +180,30 @@ class ShikakuGame extends MiniGame {
   }
 }
 
+/// The board itself, close up: bright boxes and one that is being drawn.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .2, o = Offset(s.width * .1, (s.height - u * 4) / 2);
-  void b(int x, int y, int w, int h, Color col, String n) {
-    final r = Rect.fromLTWH(o.dx + x * u, o.dy + y * u, w * u, h * u).deflate(2);
-    tile(c, r, u * .2, col, depth: u * .1 / r.height, shine: false);
-    text(c, n, r.topLeft + Offset(u * .46, u * .45), u * .55, Pal.ink);
+  flatArt = false; // This picture is the game itself, shading included.
+  final k = min(s.width, s.height * 1.15), u = k * .2;
+  c.translate(s.width / 2 - k * .43, k * .14);
+  c.rotate(-.1);
+  // A wide picture shows more of the board.
+  final cols = max(6, ((s.width / 2 + k * .43) / u).ceil() + 1), rows = 5;
+  rr(c, Rect.fromLTWH(0, 0, cols * u, rows * u).inflate(u * .11), u * .26, const Color(0xFF14123A));
+  for (var i = 0; i < cols * rows; i++) {
+    rr(c, Rect.fromLTWH(i % cols * u, i ~/ cols * u, u, u).deflate(u * .03), u * .14, const Color(0xFF3B3A86));
   }
-
-  b(0, 0, 3, 1, Pal.sky, '3');
-  b(3, 0, 1, 3, Pal.coral, '3');
-  b(0, 1, 2, 2, Pal.sun, '4');
-  b(2, 1, 1, 2, Pal.green, '2');
-  b(0, 3, 4, 1, Pal.violet, '4');
+  Rect box(int x, int y, int w, int h) => Rect.fromLTWH(x * u, y * u, w * u, h * u).deflate(u * .035);
+  void number(int x, int y, String n, Color col) => text(c, n, Offset((x + .5) * u, (y + .5) * u), u * .54, col);
+  for (final (x, y, w, h, col, nx, ny, n) in const [
+    (0, 0, 2, 2, Color(0xFFFFC61A), 1, 0, '4'), (2, 0, 3, 2, Color(0xFF1FA2FF), 3, 1, '6'), //
+    (0, 2, 1, 3, Color(0xFFFF4F64), 0, 2, '3'), (1, 2, 2, 1, Color(0xFF45D145), 1, 2, '2'), (3, 2, 2, 2, Color(0xFFA262FF), 3, 3, '4'),
+  ]) {
+    final r = box(x, y, w, h);
+    tile(c, r, u * .18, col, depth: u * .09 / r.height, shine: false);
+    number(nx, ny, n, Pal.ink);
+  }
+  final sel = box(1, 3, 2, 1);
+  rr(c, sel, u * .18, alpha(Colors.white, .32));
+  rrStroke(c, sel, u * .18, Colors.white, u * .055);
+  number(2, 3, '2', Colors.white);
 }

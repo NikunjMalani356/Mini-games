@@ -9,8 +9,8 @@ const sudokuDef = GameDef(
   id: 'sudoku',
   title: 'Sudoku',
   color: Color(0xFF2D8CF0),
-  card: Color(0xFF1EA3EE),
-  ink: Color(0xFFFFFFFF),
+  card: _cardBlue,
+  ink: Color(0xFFC9F4FF),
   goal: 'Fill the grid with 1 to 9',
   howTo: [
     'Every row, column and 3 by 3 box holds the numbers 1 to 9 once.',
@@ -19,6 +19,7 @@ const sudokuDef = GameDef(
   ],
   create: SudokuGame.new,
   thumb: _thumb,
+  wide: true,
 );
 
 class SudokuGame extends MiniGame {
@@ -35,7 +36,7 @@ class SudokuGame extends MiniGame {
   final _pad = <Rect>[];
 
   @override
-  Color get bg => const Color(0xFF1F6FD0);
+  Color get bg => const Color(0xFFDDF1FE);
   @override
   int get lives => _lives;
   @override
@@ -216,22 +217,57 @@ class SudokuGame extends MiniGame {
       final r = _pad[d - 1];
       at(c, r.center, k * (left == 0 ? .8 : 1), () {
         final b = r.shift(-r.center);
-        tile(c, b, 11, left == 0 ? const Color(0xFF5C96DD) : (_note ? const Color(0xFFFFE9B0) : Colors.white), depth: .08, shine: false);
-        text(c, '$d', Offset(0, -b.height * .1), b.height * .46, left == 0 ? alpha(Colors.white, .5) : ink);
-        if (left > 0) text(c, '$left', Offset(0, b.height * .27), b.height * .2, const Color(0xFF7C8BB5));
+        rr(c, b, 11, left == 0 ? const Color(0xFFB4D8F1) : (_note ? const Color(0xFFFFE9B0) : Colors.white));
+        text(c, '$d', Offset(0, -b.height * .08), b.height * .46, left == 0 ? alpha(Colors.white, .85) : ink);
+        if (left > 0) text(c, '$left', Offset(0, b.height * .3), b.height * .2, const Color(0xFF7C8BB5));
       });
     }
   }
 }
 
+const _cardBlue = Color(0xFF0A6CFF);
+
+/// The menu picture: the upper left corner of a tilted board running off the
+/// card, with a pencil that has just filled in a number.
 void _thumb(Canvas c, Size s) {
-  const v = '5.7.2.9.1';
-  final u = s.width * .24;
-  final o = Offset(s.width / 2 - u * 1.5, s.height / 2 - u * 1.5);
-  rr(c, (o & Size(u * 3, u * 3)).inflate(6), 14, const Color(0xFF1D2B53));
-  for (var i = 0; i < 9; i++) {
-    final r = Rect.fromLTWH(o.dx + i % 3 * u, o.dy + i ~/ 3 * u, u, u).deflate(1.5);
-    rr(c, r, 5, i == 4 ? Pal.sun : Colors.white);
-    if (v[i] != '.') text(c, v[i], r.center, u * .66, i == 4 ? Pal.ink : const Color(0xFF2D7BEA));
+  const rows = ['6.578.1.3', '78..164.9', '21.4.36.8', '9.18.25.4', '.3796.8.2', '82.1.59.7'];
+  const tilt = -.25, dark = Color(0xFF3B4452);
+  final u = s.shortestSide * .275, frame = u * .15;
+  c.save();
+  c.clipRect(Offset.zero & s);
+  c.drawRect(Offset.zero & s, fill(_cardBlue));
+  // The corner sits low enough for the rising top edge to stay in the picture.
+  c.translate(s.width * .07, s.width * .93 * tan(-tilt) + s.height * .05);
+  c.rotate(tilt);
+  c.translate(frame, frame);
+  c.drawRect(Rect.fromLTRB(-frame, -frame, u * 9 + frame, u * 9 + frame), fill(dark));
+  const sr = 1, sc = 1; // The number being written.
+  for (var i = 0; i < rows.length * 9; i++) {
+    final y = i ~/ 9, x = i % 9;
+    final cell = Rect.fromLTWH(x * u, y * u, u, u);
+    c.drawRect(cell, fill((x ~/ 3 + y ~/ 3).isEven ? const Color(0xFFCBF3FF) : Colors.white));
+    if (rows[y][x] != '.') text(c, rows[y][x], cell.center, u * .64, y == sr && x == sc ? _cardBlue : dark);
   }
+  for (final bold in [false, true]) {
+    final pen = stroke(bold ? dark : const Color(0xFFA5D6E8), u * (bold ? .08 : .045), cap: StrokeCap.butt);
+    for (var i = 1; i < 9; i++) {
+      if ((i % 3 == 0) != bold) continue;
+      c.drawLine(Offset(i * u, 0), Offset(i * u, u * 9), pen);
+      c.drawLine(Offset(0, i * u), Offset(u * 9, i * u), pen);
+    }
+  }
+
+  // Pencil, with its tip at the new number.
+  c.translate((sc + .8) * u, (sr + .8) * u);
+  c.rotate(1.08);
+  final w = u * .27;
+  c.drawPath(polygon([Offset.zero, Offset(u * .55, -w), Offset(u * .55, w)]), fill(const Color(0xFFFFE3BC)));
+  c.drawPath(polygon([Offset.zero, Offset(u * .2, -w * .37), Offset(u * .2, w * .37)]), fill(dark));
+  for (final (k, col) in const [(0, Color(0xFFFFB92E)), (1, Color(0xFFFFD35C)), (2, Color(0xFFF59E1B))]) {
+    c.drawRect(Rect.fromLTWH(u * .55, -w + k * w * 2 / 3, u * 1.55, w * 2 / 3 + .4), fill(col));
+  }
+  c.drawRect(Rect.fromLTRB(u * 2.1, -w, u * 2.32, w), fill(const Color(0xFFD9E2EC)));
+  c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(u * 2.32, -w, u * 2.72, w), topRight: Radius.circular(w * .6), bottomRight: Radius.circular(w * .6)),
+      fill(const Color(0xFFFF9FB8)));
+  c.restore();
 }

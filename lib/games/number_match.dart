@@ -19,6 +19,7 @@ const matchDef = GameDef(
   ],
   create: MatchGame.new,
   thumb: _thumb,
+  wide: true,
 );
 
 class MatchGame extends MiniGame {
@@ -251,15 +252,34 @@ class MatchGame extends MiniGame {
   }
 }
 
+/// The menu picture: 5 by 4 square cells from edge to edge, standing on the
+/// bottom. A wide picture gets more columns, so the buttons on top stay clear.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .19, o = Offset(s.width / 2 - u * 2, s.height / 2 - u * 2);
-  rr(c, (o & Size(u * 4, u * 4)).inflate(4), 12, Colors.white);
-  const v = [2, 8, 4, 9, 4, 1, 2, 7, 6, 3, 8, 5, 1, 7, 9, 1];
-  c.drawLine(o + Offset(u * 1.5, u * 3.5), o + Offset(u * 3.5, u * 1.5), stroke(Pal.sun, u * .3));
-  for (var i = 0; i < 16; i++) {
-    final p = o + Offset((i % 4 + .5) * u, (i ~/ 4 + .5) * u);
-    final hot = i == 7 || i == 13 || i < 2;
-    if (hot) rr(c, Rect.fromCenter(center: p, width: u * .92, height: u * .92), u * .2, i < 2 ? const Color(0xFFBDE9FA) : Pal.sun);
-    text(c, '${v[i]}', p, u * .62, i == 10 ? const Color(0xFFB9CBD6) : const Color(0xFF14405A));
+  const v = [
+    [2, 8, 4, 9, 3, 6, 1, 5],
+    [4, 1, 2, 7, 6, 3, 8, 2],
+    [6, 3, 8, 5, 1, 9, 4, 7],
+    [1, 7, 9, 1, 8, 2, 5, 3],
+  ];
+  final room = s.height * (s.width > s.height * 1.25 ? .79 : 1);
+  var cols = 5;
+  while (cols < 8 && s.width / cols * 4 > room) cols++;
+  final u = s.width / cols, top = s.height - u * 4;
+  Rect cell(int x, int y) => Rect.fromLTWH(x * u, top + y * u, u, u);
+  c.drawRect(Rect.fromLTRB(0, top, s.width, s.height), fill(Colors.white));
+  for (final (x, y, col) in const [(0, 0, Color(0xFFBDE9FA)), (1, 0, Color(0xFFBDE9FA)), (3, 1, Pal.sun), (1, 3, Pal.sun)]) {
+    c.drawRect(cell(x, y), fill(col));
+  }
+  final line = stroke(const Color(0xFFC9E6F1), u * .035, cap: StrokeCap.butt);
+  for (var x = 1; x < cols; x++) c.drawLine(Offset(x * u, top), Offset(x * u, s.height), line);
+  for (var y = 1; y < 4; y++) c.drawLine(Offset(0, top + y * u), Offset(s.width, top + y * u), line);
+  // The cleared 8 between the two sevens lies behind the line.
+  text(c, '${v[2][2]}', cell(2, 2).center, u * .6, const Color(0xFFB9CBD6));
+  c.drawLine(cell(3, 1).center, cell(1, 3).center, stroke(Pal.sun, u * .26));
+  for (var y = 0; y < 4; y++) {
+    for (var x = 0; x < cols; x++) {
+      if (x == 2 && y == 2) continue;
+      text(c, '${v[y][x]}', cell(x, y).center, u * .6, const Color(0xFF14405A));
+    }
   }
 }

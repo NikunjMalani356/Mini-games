@@ -55,9 +55,12 @@ Paint stroke(Color c, double w, {StrokeCap cap = StrokeCap.round}) => Paint()
 
 final _textCache = <String, TextPainter>{};
 
-TextPainter _layout(String s, double size, Color color, bool bold, double? maxWidth) {
+/// For hot reload: lay all texts out again.
+void clearTextCache() => _textCache.clear();
+
+TextPainter _layout(String s, double size, Color color, bool bold, double? maxWidth, [TextAlign align = TextAlign.center]) {
   final sz = (size * 4).round() / 4;
-  final key = '$s|$sz|${color.toARGB32()}|$bold|${maxWidth?.round()}';
+  final key = '$s|$sz|${color.toARGB32()}|$bold|${maxWidth?.round()}|${align.index}';
   final hit = _textCache.remove(key);
   if (hit != null) return _textCache[key] = hit;
   final tp = TextPainter(
@@ -71,7 +74,7 @@ TextPainter _layout(String s, double size, Color color, bool bold, double? maxWi
         fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
       ),
     ),
-    textAlign: TextAlign.center,
+    textAlign: align,
     textDirection: TextDirection.ltr,
   )..layout(maxWidth: maxWidth ?? double.infinity);
   if (_textCache.length > 500) _textCache.remove(_textCache.keys.first)?.dispose();
@@ -92,6 +95,12 @@ void text(Canvas c, String s, Offset at, double size, Color color,
   } else {
     tp.paint(c, at - Offset(tp.width / 2, tp.height / 2 - size * .025));
   }
+}
+
+/// Draws [s] starting at the left middle point [at], wrapped to [maxWidth].
+void textLeft(Canvas c, String s, Offset at, double size, Color color, {double maxWidth = double.infinity}) {
+  final tp = _layout(s, size, color, true, maxWidth, TextAlign.left);
+  tp.paint(c, at - Offset(0, tp.height / 2));
 }
 
 double textWidth(String s, double size, {bool bold = true}) => _layout(s, size, Colors.white, bold, null).width;

@@ -46,9 +46,6 @@ class Store {
   static bool get haptic => _b('haptic', true);
   static set haptic(bool v) => _set('haptic', v);
 
-  static bool seen(String game) => _b('seen_$game', false);
-  static void markSeen(String game) => _set('seen_$game', true);
-
   static String? get lastGame => (_mem['last'] as String?) ?? _p?.getString('last');
   static set lastGame(String? v) => _set('last', v ?? '');
   static Difficulty get lastDiff => Difficulty.values[_i('last_diff', 0).clamp(0, 3)];

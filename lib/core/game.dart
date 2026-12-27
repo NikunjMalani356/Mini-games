@@ -18,6 +18,8 @@ class GameDef {
     required this.create,
     required this.thumb,
     this.twoPlayers = false,
+    this.wide = false,
+    this.endless = false,
   });
 
   final String id, title, goal;
@@ -30,6 +32,12 @@ class GameDef {
   final List<String> howTo;
   final MiniGame Function() create;
   final void Function(Canvas c, Size s) thumb;
+
+  /// Does the picture have its own background that should reach every edge?
+  final bool wide;
+
+  /// No levels: one run goes on until it is lost, and only the best score counts.
+  final bool endless;
 
   /// The menu picture in plain flat colors.
   void picture(Canvas c, Size s) {
@@ -114,6 +122,12 @@ abstract class MiniGame {
   void layout() {}
   void update(double dt) {}
   void paint(Canvas c);
+
+  /// A game that fills the whole screen draws its world here, behind the header
+  /// and the tools. Coordinates are those of the board; [screen] is the full
+  /// screen in the same coordinates.
+  bool get fullScreen => false;
+  void paintWorld(Canvas c, Rect screen) {}
   void onDown(Offset p) {}
   void onMove(Offset p) {}
   void onUp(Offset p) {}
@@ -122,6 +136,20 @@ abstract class MiniGame {
 
   /// Two sides: the chips are shown as one score board.
   bool get versus => false;
+
+  /// Shows the score as a small tab beside the tools instead of a row above the
+  /// board, so that the board gets that room.
+  bool get sideScore => false;
+
+  /// A few words next to the difficulty in the header, like the goals to reach.
+  String? get headNote => null;
+
+  /// Set by a game with its own light look: the text color of its header and
+  /// tools. Such a game draws its lives on the board itself.
+  Color? get softInk => null;
+
+  /// Points of this run: shown in the light header, and the result of an endless game.
+  int? get softScore => null;
   int get lives => 0;
   int get maxLives => 0;
 

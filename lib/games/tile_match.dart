@@ -9,7 +9,7 @@ const tilesDef = GameDef(
   id: 'tiles',
   title: 'Tile Trio',
   color: Color(0xFF9C5B36),
-  card: Color(0xFF6F3A28),
+  card: Color(0xFF703C27),
   ink: Color(0xFFFEC279),
   goal: 'Match three of a kind until the table is empty',
   howTo: [
@@ -19,7 +19,16 @@ const tilesDef = GameDef(
   ],
   create: TilesGame.new,
   thumb: _thumb,
+  wide: true,
 );
+
+/// Deep, calm backgrounds on which the white tiles stand out. Each one stays
+/// for [_groundLevels] levels.
+const _groundLevels = 5;
+const _grounds = [
+  Color(0xFF703C27), Color(0xFF1F5A66), Color(0xFF5C3170), Color(0xFF2E6140), Color(0xFF7B2B45), //
+  Color(0xFF2F4583), Color(0xFF6B5520), Color(0xFF4A3A8C), Color(0xFF1B6A5B), Color(0xFF41505F),
+];
 
 class _Tile {
   _Tile(this.x, this.y, this.z);
@@ -42,10 +51,13 @@ class TilesGame extends MiniGame {
   int _maxX = 0, _maxY = 0, _hintsUsed = 0;
 
   @override
-  Color get bg => const Color(0xFF5E3423);
+  Color get bg => _ground;
+  Color _ground = _grounds.first;
 
   @override
   void start() {
+    // Each difficulty begins with a color of its own.
+    _ground = _grounds[((spec.level - 1) ~/ _groundLevels + spec.diff.index * 3) % _grounds.length];
     final layers = spec.lerpInt(2, 6), kinds = spec.lerpInt(4, 14);
     final cols = spec.lerpInt(4, 7), rows = spec.lerpInt(4, 8);
     _maxX = cols * 2;
@@ -136,7 +148,7 @@ class TilesGame extends MiniGame {
       after(.26, () {
         for (final o in trio) {
           o.goneAt = time;
-          fx.burst(o.p, fruitColors[o.kind], n: 8, speed: 140);
+          fx.burst(o.p, vividFruitColors[o.kind], n: 8, speed: 140);
         }
         _tray.removeWhere(trio.contains);
         sfx(Sfx.clear);
@@ -178,7 +190,7 @@ class TilesGame extends MiniGame {
     after(.45, () {
       for (final o in trio) {
         o.goneAt = time;
-        fx.burst(o.p, fruitColors[o.kind], n: 8, speed: 140);
+        fx.burst(o.p, vividFruitColors[o.kind], n: 8, speed: 140);
       }
       _tray.removeWhere(trio.contains);
       sfx(Sfx.clear);
@@ -239,13 +251,12 @@ class TilesGame extends MiniGame {
     if (k0 > 0) {
       at(c, _trayRect.center, k0, () {
         final r = _trayRect.shift(-_trayRect.center);
-        rr(c, r.translate(0, 4), 18, const Color(0xFF331A10));
-        rr(c, r, 18, const Color(0xFF8A5236));
+        rr(c, r, 12, const Color(0x3D000000));
         for (var i = 0; i < slots; i++) {
-          rr(c, Rect.fromCenter(center: Offset(r.left + 10 + (i + .5) * tw, 0), width: tw - 5, height: tw - 3), 9, const Color(0xFF6B3D27));
+          rr(c, Rect.fromCenter(center: Offset(r.left + 10 + (i + .5) * tw, 0), width: tw - 5, height: tw - 3), 7, const Color(0x2BFFFFFF));
         }
       });
-      if (_tray.length == slots - 1) rrStroke(c, _trayRect, 18, alpha(Pal.coral, .5 + .5 * sin(time * 6)), 3);
+      if (_tray.length == slots - 1) rrStroke(c, _trayRect, 12, alpha(Pal.coral, .5 + .5 * sin(time * 6)), 3);
     }
     for (final (i, t) in _all.indexed) {
       if (t.goneAt >= 0) {
@@ -263,25 +274,52 @@ class TilesGame extends MiniGame {
 
   void _draw(Canvas c, _Tile t, Offset p, double s) {
     if (s <= 0) return;
-    final w = u * 2 - 1.5;
-    at(c, p, s, () {
-      final r = Rect.fromCenter(center: Offset.zero, width: w, height: w);
-      rr(c, r.translate(0, w * .05), w * .2, const Color(0x55000000));
-      tile(c, r, w * .2, const Color(0xFFFFF8EA), depth: .1, shine: false);
-      fruit(c, Offset(0, -w * .04), w * .31, t.kind);
-      if (t.shade > .02) rr(c, r, w * .2, alpha(const Color(0xFF2B140A), .52 * t.shade));
-    });
+    at(c, p, s, () => _tile(c, u * 2 - 1.5, t.kind, t.shade));
   }
 }
 
+/// How strong the black of the edge is on the white tile, 0 to 1.
+const _edge = .22;
+
+/// A white tile with a see-through black edge on all four sides that melts into
+/// the face.
+void _block(Canvas c, Rect r) {
+  final w = r.width;
+  rr(c, r, w * .2, Colors.white);
+  rr(c, r, w * .2, alpha(Colors.black, _edge));
+  c.drawRRect(
+      RRect.fromRectAndRadius(r.deflate(w * .1), Radius.circular(w * .13)),
+      Paint()
+        ..color = Colors.white
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * .034));
+}
+
+/// A whole tile of width [w] around the origin, darkened by [cover] while
+/// others lie on it.
+void _tile(Canvas c, double w, int kind, double cover) {
+  final r = Rect.fromCenter(center: Offset.zero, width: w, height: w);
+  rr(c, r.translate(0, w * .05), w * .2, const Color(0x55000000));
+  _block(c, r);
+  fruit(c, Offset.zero, w * .29, kind, vivid: true);
+  if (cover > .02) rr(c, r, w * .2, alpha(Colors.black, .4 * cover));
+}
+
+/// The table itself, close up: a row of bright tiles on top of covered ones.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .25;
-  const pos = [(0, 0, 3), (1, 0, 9), (2, 0, 1), (0, 1, 7), (1, 1, 14), (2, 1, 8), (.5, .5, 4), (1.5, .5, 11), (1, 1.4, 12)];
-  for (final (i, (x, y, k)) in pos.indexed) {
-    final p = Offset(s.width / 2 + (x - 1) * u * 1.06, s.height * .32 + y * u * 1.06);
-    final r = Rect.fromCenter(center: p, width: u, height: u);
-    tile(c, r, u * .2, const Color(0xFFFFF8EA), depth: .1, shine: false);
-    fruit(c, p - Offset(0, u * .04), u * .31, k);
-    if (i < 6) rr(c, r, u * .2, const Color(0x662B140A));
+  flatArt = false; // This picture is the game itself, shading included.
+  final k = min(s.width, s.height * 1.15), w = k * .305;
+  c.translate(s.width / 2, k * .265);
+  c.rotate(s.width > k * 1.5 ? -.05 : -.1);
+  void put(double x, double y, int kind, double cover) => at(c, Offset(x * w * 1.02, y * w * 1.02), 1, () => _tile(c, w, kind, cover));
+  // Enough covered tiles to reach the edges of a wide picture too.
+  final side = (s.width / 2 / w).ceil() + 1;
+  const back = [8, 3, 12, 7, 5, 1, 11];
+  for (var y = 0; y <= 2; y++) {
+    for (var x = -side; x <= side; x++) put(x.toDouble(), y.toDouble(), back[(x * 3 + y * 5 + 700) % back.length], 1);
   }
+  put(-.5, .5, 14, 0);
+  put(.5, .5, 7, 0);
+  put(-1, 1.5, 0, 0);
+  put(0, 1.5, 9, 0);
+  put(1, 1.5, 4, 0);
 }

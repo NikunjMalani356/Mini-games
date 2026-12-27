@@ -110,14 +110,27 @@ const fruitColors = [
   Color(0xFF8E4EC6), Color(0xFFA5713F), Color(0xFFF06292), Color(0xFF4DB6AC),
 ];
 
+/// The same foods in full, bright colors.
+const vividFruitColors = [
+  Color(0xFF2B62FF), Color(0xFFF00B38), Color(0xFFB423F0), Color(0xFFFF8A00), Color(0xFFFF2A1B), Color(0xFF9BE000), //
+  Color(0xFFFF8570), Color(0xFFFFE000), Color(0xFF7ED600), Color(0xFF14BF3E), Color(0xFFFFCC00), Color(0xFFFF6500),
+  Color(0xFF6E1CE0), Color(0xFFE07A1A), Color(0xFFFF2478), Color(0xFF00C8C0),
+];
+
 const fruitCount = 16;
 
 /// Food [kind]: 0 blueberry, 1 cherry, 2 plum, 3 orange, 4 apple, 5 pear, 6 peach,
 /// 7 lemon, 8 kiwi, 9 melon, 10 banana, 11 carrot, 12 aubergine, 13 acorn, 14 strawberry, 15 mushroom.
-void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
+void fruit(Canvas c, Offset p, double r, int kind, {bool face = false, bool vivid = false}) {
   kind %= fruitCount;
-  final base = fruitColors[kind];
-  const leaf = Color(0xFF3FA34D), stem = Color(0xFF6B4A2B);
+  final base = (vivid ? vividFruitColors : fruitColors)[kind];
+  final leaf = Color(vivid ? 0xFF12B83A : 0xFF3FA34D), stem = Color(vivid ? 0xFF8A4A14 : 0xFF6B4A2B);
+  // Shading that keeps the color full: deeper instead of greyer.
+  Color deep() {
+    final h = HSLColor.fromColor(base);
+    return h.withSaturation(1).withLightness(h.lightness * .74).toColor();
+  }
+
   Offset o(double x, double y) => p + Offset(x * r, y * r);
   Rect oval(double x, double y, double w, double h) => Rect.fromCenter(center: o(x, y), width: w * r, height: h * r);
   void ov(double x, double y, double w, double h, Color col) => c.drawOval(oval(x, y, w, h), fill(col));
@@ -127,8 +140,8 @@ void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
         ..shader = RadialGradient(
             center: const Alignment(-.35, -.4),
             radius: 1.15,
-            colors: [shade(base, .38), base, shade(base, -.2)],
-            stops: const [0, .5, 1]).createShader(Rect.fromCircle(center: p, radius: r))));
+            colors: vivid ? [shade(base, .3), base, deep()] : [shade(base, .38), base, shade(base, -.2)],
+            stops: vivid ? const [0, .38, 1] : const [0, .5, 1]).createShader(Rect.fromCircle(center: p, radius: r))));
   void round([double k = 1, double y = 0]) => body(Path()..addOval(oval(0, y, 2 * k, 2 * k)));
   void leafAt(double x, double y, double a, [double k = .5]) {
     c.save();
@@ -213,8 +226,8 @@ void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
         ..cubicTo(o(-.75, 0).dx, o(0, .82).dy, o(-.8, 0).dx, o(0, .2).dy, o(-1.05, 0).dx, o(0, 0).dy));
       shine(-.35, -.4);
     case 8:
-      c.drawCircle(p, r, fill(const Color(0xFF8D6239)));
-      c.drawCircle(p, r * .86, fill(const Color(0xFFA6D65C)));
+      c.drawCircle(p, r, fill(Color(vivid ? 0xFFA85A14 : 0xFF8D6239)));
+      c.drawCircle(p, r * .86, fill(Color(vivid ? 0xFF8FE600 : 0xFFA6D65C)));
       ov(0, 0, .55, .5, const Color(0xFFF2F8D8));
       for (var i = 0; i < 12; i++) {
         final a = i * pi / 6;
@@ -234,7 +247,7 @@ void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
           final y = -1 + i * .2, w = sqrt(max(0, 1 - y * y));
           z.lineTo(o(x * (.35 + w * .75) + (i.isEven ? .05 : -.05), 0).dx, o(0, y).dy);
         }
-        c.drawPath(z, stroke(const Color(0xFF1F6B2B), r * .13));
+        c.drawPath(z, stroke(Color(vivid ? 0xFF067A24 : 0xFF1F6B2B), r * .13));
       }
       c.restore();
       shine();
@@ -290,7 +303,7 @@ void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
       }
       c.drawPath(starPath(o(0, -.62), r * .55, inner: .4), fill(leaf));
     default:
-      c.drawRRect(RRect.fromRectAndRadius(oval(0, .5, .72, 1), Radius.circular(r * .3)), fill(const Color(0xFFFFF1DC)));
+      c.drawRRect(RRect.fromRectAndRadius(oval(0, .5, .72, 1), Radius.circular(r * .3)), fill(Color(vivid ? 0xFFFFDFA6 : 0xFFFFF1DC)));
       body(Path()
         ..moveTo(o(-1, 0).dx, o(0, .2).dy)
         ..cubicTo(o(-1, 0).dx, o(0, -1.25).dy, o(1, 0).dx, o(0, -1.25).dy, o(1, 0).dx, o(0, .2).dy)
