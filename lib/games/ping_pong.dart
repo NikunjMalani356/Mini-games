@@ -7,8 +7,9 @@ import '../core/game.dart';
 const pongDef = GameDef(
   id: 'pingpong',
   title: 'Ping Pong',
-  shelf: Shelf.arcade,
   color: Color(0xFFFFB02E),
+  card: Color(0xFFFFBE30),
+  ink: Color(0xFF424953),
   goal: 'Win the rally against the bot',
   howTo: [
     'Slide your finger to move your bat.',
@@ -49,6 +50,9 @@ class PongGame extends MiniGame {
     ball0 = me - Offset(0, pr * 1.3);
     _serveAt = time + 1.6;
   }
+
+  @override
+  bool get versus => true;
 
   @override
   List<Chip2> chips() => [
@@ -208,12 +212,12 @@ class PongGame extends MiniGame {
 
 void _bat(Canvas c, Offset p, double r, Color col, {required bool up}) {
   final d = up ? 1.0 : -1.0;
-  c.drawOval(Rect.fromCenter(center: p + Offset(5, 9), width: r * 2.1, height: r * 1.9), fill(alpha(Pal.ink, .22)));
+  if (!flatArt) c.drawOval(Rect.fromCenter(center: p + Offset(5, 9), width: r * 2.1, height: r * 1.9), fill(alpha(Pal.ink, .22)));
   c.drawLine(p + Offset(0, d * r * .7), p + Offset(0, d * r * 1.6), stroke(Pal.ink, r * .52));
   c.drawLine(p + Offset(0, d * r * .8), p + Offset(0, d * r * 1.58), stroke(const Color(0xFFE0A066), r * .3));
   c.drawOval(Rect.fromCenter(center: p, width: r * 2.1, height: r * 1.95), fill(Pal.ink));
   c.drawOval(Rect.fromCenter(center: p, width: r * 1.84, height: r * 1.7), fill(col));
-  c.drawOval(Rect.fromCenter(center: p + Offset(-r * .25, -r * .3), width: r * .8, height: r * .5), fill(alpha(Colors.white, .25)));
+  if (!flatArt) c.drawOval(Rect.fromCenter(center: p + Offset(-r * .25, -r * .3), width: r * .8, height: r * .5), fill(alpha(Colors.white, .25)));
 }
 
 void _thumb(Canvas c, Size s) {

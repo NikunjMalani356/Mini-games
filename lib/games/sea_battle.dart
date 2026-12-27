@@ -7,8 +7,9 @@ import '../core/game.dart';
 const seaDef = GameDef(
   id: 'sea',
   title: 'Sea Battle',
-  shelf: Shelf.versus,
   color: Color(0xFF2B6CB0),
+  card: Color(0xFF424965),
+  ink: Color(0xFFF59676),
   goal: 'Sink the hidden fleet first',
   howTo: [
     'Drag your ships into place and tap one to turn it, or let Shuffle do it.',
@@ -95,6 +96,9 @@ class SeaGame extends MiniGame {
   }
 
   int _afloat(List<_Ship> s) => s.where((a) => a.sunkAt < 0).length;
+
+  @override
+  bool get versus => true;
 
   @override
   List<Chip2> chips() => [
@@ -350,7 +354,7 @@ void _ship(Canvas c, double u, int len, Color col) {
     ..quadraticBezierTo(l * .42 * k, b * .8 * k, l / 2 * k, 0)
     ..quadraticBezierTo(l * .42 * k, -b * .8 * k, l * .22 * k, -b * k)
     ..close();
-  c.drawPath(hull(1).shift(Offset(2, 4)), fill(alpha(Pal.ink, .3)));
+  if (!flatArt) c.drawPath(hull(1).shift(Offset(2, 4)), fill(alpha(Pal.ink, .3)));
   c.drawPath(hull(1), fill(shade(col, -.5)));
   c.drawPath(hull(.88), fill(col));
   c.drawPath(hull(.6), fill(shade(col, .2)));

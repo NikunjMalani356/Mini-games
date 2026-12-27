@@ -8,8 +8,9 @@ import '../logic/sudoku.dart';
 const sudokuDef = GameDef(
   id: 'sudoku',
   title: 'Sudoku',
-  shelf: Shelf.numbers,
   color: Color(0xFF2D8CF0),
+  card: Color(0xFF1EA3EE),
+  ink: Color(0xFFFFFFFF),
   goal: 'Fill the grid with 1 to 9',
   howTo: [
     'Every row, column and 3 by 3 box holds the numbers 1 to 9 once.',

@@ -9,8 +9,9 @@ import 'versus.dart';
 const mancalaDef = GameDef(
   id: 'mancala',
   title: 'Mancala',
-  shelf: Shelf.versus,
   color: Color(0xFF2C7D8C),
+  card: Color(0xFF325771),
+  ink: Color(0xFFFFC174),
   goal: 'Collect more stones than your rival',
   howTo: [
     'Tap one of your pits on the right side. Its stones are dropped one by one around the board.',
@@ -239,7 +240,6 @@ void _thumb(Canvas c, Size s) {
   c.translate(b.center.dx, b.center.dy);
   c.rotate(-.12);
   c.translate(-b.center.dx, -b.center.dy);
-  rr(c, b.translate(0, 6), 26, const Color(0xFF5C3419));
   rr(c, b, 26, const Color(0xFFDDA263));
   final r = b.width * .075;
   final rnd = Random(3);

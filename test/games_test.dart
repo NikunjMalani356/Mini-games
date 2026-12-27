@@ -17,7 +17,7 @@ void main() {
   testWidgets('the menu opens', (t) async {
     await t.pumpWidget(const MaterialApp(home: HomeScreen()));
     await t.pump(const Duration(seconds: 2));
-    expect(find.text('Mini Games'), findsOneWidget);
+    expect(find.text('PET PARADE'), findsOneWidget);
   });
 
   for (final def in allGames) {

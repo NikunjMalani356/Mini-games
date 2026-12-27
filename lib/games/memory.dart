@@ -8,8 +8,9 @@ import '../core/game.dart';
 const memoryDef = GameDef(
   id: 'memory',
   title: 'Memory',
-  shelf: Shelf.puzzle,
   color: Color(0xFFFFA62B),
+  card: Color(0xFF4E343F),
+  ink: Color(0xFFFEBA31),
   goal: 'Find all matching pairs',
   howTo: [
     'Take a good look while the cards are open at the start.',
@@ -174,7 +175,7 @@ void _thumb(Canvas c, Size s) {
   for (var i = 0; i < 9; i++) {
     final p = Offset(s.width / 2 + (i % 3 - 1) * u * 1.08, s.height / 2 + (i ~/ 3 - 1) * u * 1.08);
     final up = i == 1 || i == 3 || i == 8;
-    tile(c, Rect.fromCenter(center: p, width: u, height: u), u * .22, up ? Colors.white : const Color(0xFF6A56C8), depth: .08, shine: false);
+    tile(c, Rect.fromCenter(center: p, width: u, height: u), u * .22, up ? Colors.white : Pal.amber, depth: .08, shine: false);
     if (up) {
       _face(c, p - Offset(0, u * .03), u * .3, i == 3 ? 14 : 6);
     } else {

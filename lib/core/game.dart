@@ -5,25 +5,14 @@ import 'draw.dart';
 import 'fx.dart';
 import 'level.dart';
 
-/// Which shelf of the home screen a game sits on.
-enum Shelf {
-  puzzle('Puzzle'),
-  numbers('Numbers'),
-  arcade('Arcade'),
-  versus('Versus'),
-  cards('Words & Cards');
-
-  const Shelf(this.label);
-  final String label;
-}
-
 /// Static description of one game in the collection.
 class GameDef {
   const GameDef({
     required this.id,
     required this.title,
-    required this.shelf,
     required this.color,
+    required this.card,
+    required this.ink,
     required this.goal,
     required this.howTo,
     required this.create,
@@ -32,13 +21,25 @@ class GameDef {
   });
 
   final String id, title, goal;
-  final Shelf shelf;
 
-  /// Main color: card, buttons and transitions.
+  /// Main color inside the game.
   final Color color;
+
+  /// Menu card and the title on it.
+  final Color card, ink;
   final List<String> howTo;
   final MiniGame Function() create;
   final void Function(Canvas c, Size s) thumb;
+
+  /// The menu picture in plain flat colors.
+  void picture(Canvas c, Size s) {
+    flatArt = true;
+    try {
+      thumb(c, s);
+    } finally {
+      flatArt = false;
+    }
+  }
 
   /// Can two people play it on one phone?
   final bool twoPlayers;
@@ -46,13 +47,16 @@ class GameDef {
 
 /// A round button under the board.
 class Tool {
-  Tool(this.icon, this.label, this.onTap, {this.badge, this.enabled = true, this.active = false, this.color});
+  Tool(this.icon, this.label, this.onTap, {this.badge, this.enabled = true, this.active = false, this.toggle = false, this.color});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final String? badge;
   final bool enabled, active;
+
+  /// Neighboring toggles share one pill, like fill and cross.
+  final bool toggle;
   final Color? color;
 }
 
@@ -115,6 +119,9 @@ abstract class MiniGame {
   void onUp(Offset p) {}
   List<Tool> tools() => const [];
   List<Chip2> chips() => const [];
+
+  /// Two sides: the chips are shown as one score board.
+  bool get versus => false;
   int get lives => 0;
   int get maxLives => 0;
 

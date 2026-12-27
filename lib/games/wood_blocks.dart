@@ -6,8 +6,9 @@ import 'block_board.dart';
 const woodBlocksDef = GameDef(
   id: 'woodblocks',
   title: 'Wood Blocks',
-  shelf: Shelf.arcade,
   color: Color(0xFFB5713C),
+  card: Color(0xFF7E535D),
+  ink: Color(0xFFFEC279),
   goal: 'Fill rows, columns and squares',
   howTo: [
     'Drag a piece from the bottom onto the board.',
@@ -21,6 +22,7 @@ const woodBlocksDef = GameDef(
 const _wood = [Color(0xFFE8B275), Color(0xFFD9985A), Color(0xFFF0C38D), Color(0xFFCF8A4C), Color(0xFFE2A765), Color(0xFFD69F6B), Color(0xFFEDBA80)];
 
 void _plank(Canvas c, Rect r, int color) {
+  if (flatArt) return block(c, r, const Color(0xFFFEC279));
   final col = _wood[color % 7], b = r.deflate(r.width * .03);
   tile(c, b, b.width * .13, col, depth: .1, shine: false);
   c.save();

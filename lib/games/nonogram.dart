@@ -8,8 +8,9 @@ import '../logic/nonogram.dart';
 const nonogramDef = GameDef(
   id: 'nonogram',
   title: 'Picture Logic',
-  shelf: Shelf.puzzle,
   color: Color(0xFF3F7CF4),
+  card: Color(0xFF68D2FA),
+  ink: Color(0xFF075988),
   goal: 'Follow the numbers to reveal a picture',
   howTo: [
     'The numbers tell how many squares in a row are filled, in order.',
@@ -155,11 +156,11 @@ class NonogramGame extends MiniGame {
         Tool(Icons.square_rounded, 'Fill', () {
           _fill = true;
           refresh();
-        }, active: _fill),
+        }, active: _fill, toggle: true),
         Tool(Icons.close_rounded, 'Cross', () {
           _fill = false;
           refresh();
-        }, active: !_fill),
+        }, active: !_fill, toggle: true),
         hintTool(),
       ];
 

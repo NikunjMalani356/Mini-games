@@ -8,8 +8,9 @@ import '../logic/shikaku.dart';
 const shikakuDef = GameDef(
   id: 'shikaku',
   title: 'Box Cut',
-  shelf: Shelf.puzzle,
   color: Color(0xFF3A3D98),
+  card: Color(0xFF241F59),
+  ink: Color(0xFFDA6093),
   goal: 'Cut the board into perfect boxes',
   howTo: [
     'Drag across the grid to draw a box.',

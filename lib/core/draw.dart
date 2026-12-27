@@ -4,7 +4,21 @@ import 'package:flutter/material.dart';
 /// App palette.
 class Pal {
   static const ink = Color(0xFF232855);
-  static const page = Color(0xFFECEFFB);
+  static const page = Color(0xFFFEF3E1);
+
+  // Screens, cards and buttons.
+  static const slate = Color(0xFF424953);
+  static const night = Color(0xFF2F333C);
+  static const rose = Color(0xFFCC89AC);
+  static const plum = Color(0xFF915998);
+  static const amber = Color(0xFFFFBE30);
+  static const cream = Color(0xFFFFE0B2);
+  static const line = Color(0xFFD8A183);
+  static const ice = Color(0xFFB8DDEF);
+  static const aqua = Color(0xFF36E0BB);
+  static const go = Color(0xFF44AB58);
+  static const blue = Color(0xFF267EC5);
+  static const red2 = Color(0xFFFE5D55);
   static const primary = Color(0xFF5B5BF0);
   static const coral = Color(0xFFFF6B6B);
   static const orange = Color(0xFFFF9447);
@@ -21,6 +35,10 @@ class Pal {
   /// Distinct colors for pieces, in the order they get introduced.
   static const pieces = [coral, sky, sun, green, violet, orange, pink, teal, brown, Color(0xFF5C6B8A)];
 }
+
+/// While true, helpers draw plain flat shapes: no bevel, shine or shadow.
+/// Used for the pictures on the menu cards.
+bool flatArt = false;
 
 Color shade(Color c, double amt) =>
     amt >= 0 ? Color.lerp(c, Colors.white, amt)! : Color.lerp(c, const Color(0xFF10122E), -amt)!;
@@ -46,7 +64,7 @@ TextPainter _layout(String s, double size, Color color, bool bold, double? maxWi
     text: TextSpan(
       text: s,
       style: TextStyle(
-        fontFamily: 'Fredoka',
+        fontFamily: 'Montserrat',
         fontSize: sz,
         height: 1.1,
         color: color,
@@ -69,10 +87,10 @@ void text(Canvas c, String s, Offset at, double size, Color color,
     c.save();
     c.translate(at.dx, at.dy);
     c.scale(scale);
-    tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+    tp.paint(c, Offset(-tp.width / 2, -tp.height / 2 + size * .025));
     c.restore();
   } else {
-    tp.paint(c, at - Offset(tp.width / 2, tp.height / 2));
+    tp.paint(c, at - Offset(tp.width / 2, tp.height / 2 - size * .025));
   }
 }
 
@@ -97,6 +115,7 @@ void at(Canvas c, Offset at, double scale, VoidCallback body, {double angle = 0,
 
 /// A chunky toy-like tile: darker base, lit face and a soft top shine.
 void tile(Canvas c, Rect r, double rad, Color color, {double depth = .09, bool shine = true}) {
+  if (flatArt) return rr(c, r, rad, color);
   final d = r.height * depth;
   rr(c, r, rad, shade(color, -.28));
   final face = Rect.fromLTRB(r.left, r.top, r.right, r.bottom - d);
@@ -119,6 +138,7 @@ void tile(Canvas c, Rect r, double rad, Color color, {double depth = .09, bool s
 void block(Canvas c, Rect r, Color color, {double gap = .04}) {
   final b = r.deflate(r.width * gap);
   final rad = b.width * .16;
+  if (flatArt) return rr(c, b, rad, color);
   rr(c, b, rad, shade(color, -.25));
   final path = Path()
     ..moveTo(b.left + rad * .4, b.top + rad * .4)
@@ -154,6 +174,7 @@ void block(Canvas c, Rect r, Color color, {double gap = .04}) {
 
 /// Glossy ball.
 void ball(Canvas c, Offset p, double r, Color color, {bool shadow = true}) {
+  if (flatArt) return c.drawCircle(p, r, fill(color));
   if (shadow) c.drawCircle(p + Offset(r * .22, r * .3), r, fill(alpha(Colors.black, .22)));
   c.drawCircle(
     p,

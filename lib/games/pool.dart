@@ -9,8 +9,9 @@ import 'versus.dart';
 const poolDef = GameDef(
   id: 'pool',
   title: 'Pool',
-  shelf: Shelf.versus,
   color: Color(0xFF1B8A5A),
+  card: Color(0xFF017439),
+  ink: Color(0xFFFEE7BB),
   goal: 'Clear your balls, then sink the black one',
   howTo: [
     'Pull back anywhere on the table to aim, like a slingshot. Let go to shoot.',
@@ -362,7 +363,7 @@ class PoolGame extends MiniGame with Versus {
 void _ballAt(Canvas c, Offset p, double r, int kind, Disc? d) {
   if (r <= 0) return;
   final col = const [Color(0xFFF7F3E6), p1Color, p2Color, Color(0xFF23232E)][kind];
-  c.drawCircle(p + Offset(r * .25, r * .4), r, fill(alpha(Pal.ink, .32)));
+  if (!flatArt) c.drawCircle(p + Offset(r * .25, r * .4), r, fill(alpha(Pal.ink, .32)));
   c.drawCircle(p, r, fill(col));
   if (d != null && kind != 0) {
     c.save();
@@ -380,6 +381,7 @@ void _ballAt(Canvas c, Offset p, double r, int kind, Disc? d) {
     }
     c.restore();
   }
+  if (flatArt) return;
   c.drawCircle(
       p,
       r,
@@ -399,9 +401,9 @@ void _thumb(Canvas c, Size s) {
         ..sy = cos(i * 1.7) * .6
         ..sz = .5;
       if (k[i] == 3) d..sx = 0..sy = 0..sz = 1;
-      _ballAt(c, Offset(s.width / 2 + (x - row / 2) * r * 2.04, s.height * .56 - row * r * 1.78), r, k[i++], d);
+      _ballAt(c, Offset(s.width / 2 + (x - row / 2) * r * 2.04, s.height * .64 - row * r * 1.78), r, k[i++], d);
     }
   }
-  _ballAt(c, Offset(s.width * .5, s.height * .82), r, 0, null);
-  c.drawLine(Offset(s.width * .42, s.height * .95), Offset(s.width * .2, s.height * 1.3), stroke(const Color(0xFFE9C08A), r * .5));
+  _ballAt(c, Offset(s.width * .5, s.height * .87), r, 0, null);
+  c.drawLine(Offset(s.width * .3, s.height * .84), Offset(s.width * .1, s.height * 1.3), stroke(const Color(0xFFE9C08A), r * .5));
 }

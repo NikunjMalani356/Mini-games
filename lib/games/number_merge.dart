@@ -7,8 +7,9 @@ import '../core/game.dart';
 const mergeDef = GameDef(
   id: 'merge',
   title: 'Number Merge',
-  shelf: Shelf.numbers,
   color: Color(0xFFEF7D3A),
+  card: Color(0xFF335873),
+  ink: Color(0xFFFFBE30),
   goal: 'Link numbers and grow a giant one',
   howTo: [
     'Start on two equal neighbors and drag. Diagonals count too.',

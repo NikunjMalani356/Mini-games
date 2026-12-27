@@ -123,12 +123,12 @@ void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
   void ov(double x, double y, double w, double h, Color col) => c.drawOval(oval(x, y, w, h), fill(col));
   void body(Path path) => c.drawPath(
       path,
-      Paint()
+      flatArt ? fill(base) : (Paint()
         ..shader = RadialGradient(
             center: const Alignment(-.35, -.4),
             radius: 1.15,
             colors: [shade(base, .38), base, shade(base, -.2)],
-            stops: const [0, .5, 1]).createShader(Rect.fromCircle(center: p, radius: r)));
+            stops: const [0, .5, 1]).createShader(Rect.fromCircle(center: p, radius: r))));
   void round([double k = 1, double y = 0]) => body(Path()..addOval(oval(0, y, 2 * k, 2 * k)));
   void leafAt(double x, double y, double a, [double k = .5]) {
     c.save();
@@ -142,7 +142,9 @@ void fruit(Canvas c, Offset p, double r, int kind, {bool face = false}) {
     c.restore();
   }
 
-  void shine([double x = -.42, double y = -.45]) => ov(x, y, .34, .22, alpha(Colors.white, .5));
+  void shine([double x = -.42, double y = -.45]) {
+    if (!flatArt) ov(x, y, .34, .22, alpha(Colors.white, .5));
+  }
 
   switch (kind) {
     case 0:

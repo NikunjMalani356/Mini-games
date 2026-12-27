@@ -10,6 +10,9 @@ mixin Versus on MiniGame {
   int turn = 1;
   bool busy = false;
 
+  @override
+  bool get versus => true;
+
   int scoreOf(int side);
   void botMove();
 

@@ -8,8 +8,9 @@ import '../logic/pets.dart';
 const petsDef = GameDef(
   id: 'pets',
   title: 'Pet Parade',
-  shelf: Shelf.puzzle,
   color: Color(0xFFF4739E),
+  card: Color(0xFFFAF3E3),
+  ink: Color(0xFFD5467C),
   goal: 'Find the one spot for every pet',
   howTo: [
     'Each row, column and color area holds exactly one pet.',

@@ -8,8 +8,9 @@ import '../logic/arrows.dart';
 const arrowsDef = GameDef(
   id: 'arrows',
   title: 'Arrow Escape',
-  shelf: Shelf.puzzle,
   color: Color(0xFF14A5C4),
+  card: Color(0xFFC7EDF6),
+  ink: Color(0xFF00A2C8),
   goal: 'Send every arrow off the board',
   howTo: [
     'Tap an arrow to send it out in the direction it points.',
@@ -209,9 +210,9 @@ void _thumb(Canvas c, Size s) {
     c.restore();
   }
 
-  const w = Colors.white;
+  const w = Pal.slate;
   a([const Offset(1.2, 5), const Offset(1.2, 1.6), const Offset(3.4, 1.6)], w, pi / 2);
-  a([const Offset(5.9, 5.8), const Offset(5.9, 1.6)], Pal.sun, 0);
+  a([const Offset(5.9, 5.8), const Offset(5.9, 1.6)], const Color(0xFFFF4FA3), 0);
   a([const Offset(4.7, 2.6), const Offset(4.7, 4.2), const Offset(2.9, 4.2)], w, -pi / 2);
-  a([const Offset(4.8, 5.6), const Offset(2.5, 5.6)], const Color(0xFF1D3557), -pi / 2);
+  a([const Offset(4.8, 5.6), const Offset(2.5, 5.6)], w, -pi / 2);
 }

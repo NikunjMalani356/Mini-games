@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import '../core/audio.dart';
 import '../core/draw.dart';
 
-/// Chunky button that sinks when pressed.
+/// Flat button that shrinks a little when pressed.
 class PressButton extends StatefulWidget {
   const PressButton(
-      {super.key, required this.child, required this.onTap, this.color = Pal.primary, this.radius = 18, this.depth = 5,
-      this.padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 13), this.sound = Sfx.tap});
+      {super.key, required this.child, required this.onTap, this.color = Pal.plum, this.radius = 18,
+      this.padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 15), this.sound = Sfx.tap});
 
   final Widget child;
   final VoidCallback? onTap;
   final Color color;
-  final double radius, depth;
+  final double radius;
   final EdgeInsets padding;
   final Sfx sound;
 
@@ -25,7 +25,6 @@ class _PressButtonState extends State<PressButton> {
   @override
   Widget build(BuildContext context) {
     final on = widget.onTap != null;
-    final d = _down ? widget.depth - 1 : 0.0;
     return Semantics(
       button: true,
       enabled: on,
@@ -41,16 +40,14 @@ class _PressButtonState extends State<PressButton> {
                 widget.onTap!();
               }
             : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 70),
-          margin: EdgeInsets.only(top: d, bottom: widget.depth - d),
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: on ? widget.color : shade(widget.color, .4),
-            borderRadius: BorderRadius.circular(widget.radius),
-            boxShadow: [BoxShadow(color: shade(widget.color, -.3), offset: Offset(0, widget.depth - d))],
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 90),
+          scale: _down ? .95 : 1,
+          child: Container(
+            padding: widget.padding,
+            decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(widget.radius)),
+            child: widget.child,
           ),
-          child: widget.child,
         ),
       ),
     );
@@ -58,11 +55,11 @@ class _PressButtonState extends State<PressButton> {
 }
 
 class Label extends StatelessWidget {
-  const Label(this.s, {super.key, this.size = 16, this.color = Pal.ink, this.bold = true, this.align = TextAlign.center, this.maxLines});
+  const Label(this.s, {super.key, this.size = 16, this.color = Pal.slate, this.bold = true, this.heavy = false, this.align = TextAlign.center, this.maxLines});
   final String s;
   final double size;
   final Color color;
-  final bool bold;
+  final bool bold, heavy;
   final TextAlign align;
   final int? maxLines;
 
@@ -72,11 +69,11 @@ class Label extends StatelessWidget {
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
       style: TextStyle(
-          fontFamily: 'Fredoka', fontSize: size, height: 1.15, color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w500));
+          fontFamily: 'Montserrat', fontSize: size, height: 1.15, letterSpacing: 0, color: color, fontWeight: heavy ? FontWeight.w800 : (bold ? FontWeight.w700 : FontWeight.w500)));
 }
 
 class RoundIcon extends StatelessWidget {
-  const RoundIcon(this.icon, this.onTap, {super.key, this.size = 46, this.color = Colors.white, this.iconColor = Pal.ink, this.tip});
+  const RoundIcon(this.icon, this.onTap, {super.key, this.size = 46, this.color = Colors.white, this.iconColor = Pal.rose, this.tip});
   final IconData icon;
   final VoidCallback? onTap;
   final double size;
@@ -90,9 +87,14 @@ class RoundIcon extends StatelessWidget {
           onTap: onTap,
           color: color,
           radius: size / 2,
-          depth: 3,
           padding: EdgeInsets.zero,
-          child: SizedBox(width: size, height: size, child: Icon(icon, color: iconColor, size: size * .56)),
+          child: SizedBox(width: size, height: size, child: icon == Icons.chevron_left_rounded
+                  ? CustomPaint(painter: PaintFn((c, s) {
+                      final m = s.center(Offset.zero), r = s.width * .15;
+                      c.drawPath(Path()..addPolygon([m + Offset(r * .45, -r), m + Offset(-r * .55, 0), m + Offset(r * .45, r)], false),
+                          stroke(iconColor, s.width * .095));
+                    }))
+                  : Icon(icon, color: iconColor, size: size * .62)),
         ),
       );
 }
@@ -106,9 +108,9 @@ class CoinIcon extends StatelessWidget {
 }
 
 void paintCoin(Canvas c, Offset p, double r) {
-  c.drawCircle(p, r, fill(const Color(0xFFE59A12)));
-  c.drawCircle(p, r * .82, fill(Pal.sun));
-  c.drawPath(starPath(p, r * .52), fill(const Color(0xFFE59A12)));
+  c.drawCircle(p, r, fill(Pal.slate));
+  c.drawCircle(p, r * .84, fill(Pal.sun));
+  c.drawPath(starPath(p, r * .5), fill(Pal.slate));
 }
 
 /// Painter from a closure.
@@ -168,9 +170,24 @@ Future<T?> popSheet<T>(BuildContext context, WidgetBuilder b) => showGeneralDial
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Close',
-      barrierColor: alpha(Pal.ink, .6),
+      barrierColor: alpha(Pal.slate, .6),
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (c, _, __) => b(c),
       transitionBuilder: (_, a, __, child) =>
           Opacity(opacity: easeOut(a.value * 1.5), child: Transform.scale(scale: .7 + .3 * backOut(a.value), child: child)),
     );
+
+/// Uppercase name with a short bar under it, as on the menu cards.
+class CardTitle extends StatelessWidget {
+  const CardTitle(this.s, this.color, {super.key, this.size = 16.5});
+  final String s;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Label(s.toUpperCase(), size: size, heavy: true, color: color, align: TextAlign.left, maxLines: 2),
+        SizedBox(height: size * .34),
+        Container(width: size * 3.3, height: size * .2, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size))),
+      ]);
+}

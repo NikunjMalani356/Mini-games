@@ -8,8 +8,9 @@ import '../core/game.dart';
 const fruitDef = GameDef(
   id: 'fruit',
   title: 'Fruit Merge',
-  shelf: Shelf.arcade,
   color: Color(0xFFFF8C5A),
+  card: Color(0xFFFFE3A2),
+  ink: Color(0xFFDF453D),
   goal: 'Join fruit until the big one appears',
   howTo: [
     'Move your finger to aim, then let go to drop the fruit.',

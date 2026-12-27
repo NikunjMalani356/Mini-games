@@ -9,8 +9,9 @@ import 'versus.dart';
 const soccerDef = GameDef(
   id: 'soccer',
   title: 'Flick Soccer',
-  shelf: Shelf.versus,
   color: Color(0xFF45A845),
+  card: Color(0xFF62AED2),
+  ink: Color(0xFFFFFFFF),
   goal: 'Flick your players and score',
   howTo: [
     'Pull back one of your red players and let go to flick it.',
@@ -332,10 +333,10 @@ void _field(Canvas c, Rect f, double since) {
 void _player(Canvas c, Offset p, double r, int kind, double spin, {double glow = 0}) {
   final col = kind == 1 ? p1Color : p2Color;
   if (glow > 0) c.drawCircle(p, r * 1.28, fill(alpha(Colors.white, glow * .8)));
-  c.drawCircle(p + Offset(r * .12, r * .26), r, fill(alpha(Pal.ink, .35)));
+  if (!flatArt) c.drawCircle(p + Offset(r * .12, r * .26), r, fill(alpha(Pal.ink, .35)));
   c.drawCircle(p, r, fill(Pal.ink));
   c.drawCircle(p, r * .83, fill(col));
-  c.drawArc(Rect.fromCircle(center: p, radius: r * .68), -2.6, 1.4, false, stroke(alpha(Colors.white, .45), r * .12));
+  if (!flatArt) c.drawArc(Rect.fromCircle(center: p, radius: r * .68), -2.6, 1.4, false, stroke(alpha(Colors.white, .45), r * .12));
   c.drawPath(starPath(p, r * .47, rot: -pi / 2 + spin), fill(Colors.white));
 }
 
@@ -359,7 +360,7 @@ void _football(Canvas c, Offset p, double r, Disc d) {
 }
 
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .62;
+  final u = s.width * .54;
   final f = Rect.fromCenter(center: s.center(Offset.zero), width: u, height: u * 1.24);
   c.save();
   c.translate(f.center.dx, f.center.dy);

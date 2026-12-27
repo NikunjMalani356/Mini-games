@@ -6,8 +6,9 @@ import 'block_board.dart';
 const colorBlocksDef = GameDef(
   id: 'colorblocks',
   title: 'Color Blocks',
-  shelf: Shelf.arcade,
   color: Color(0xFF7A4DE8),
+  card: Color(0xFF382845),
+  ink: Color(0xFFFFBE2E),
   goal: 'Fill lines and collect the gems',
   howTo: [
     'Drag a piece from the bottom onto the board.',

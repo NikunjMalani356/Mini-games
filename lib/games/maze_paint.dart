@@ -8,8 +8,9 @@ import '../logic/maze_paint.dart';
 const mazeDef = GameDef(
   id: 'maze',
   title: 'Maze Paint',
-  shelf: Shelf.puzzle,
   color: Color(0xFFF0476F),
+  card: Color(0xFF25252D),
+  ink: Color(0xFFFF3976),
   goal: 'Roll the ball and paint the whole floor',
   howTo: [
     'Swipe in any direction. The ball rolls until it hits a wall.',
@@ -197,10 +198,9 @@ void _thumb(Canvas c, Size s) {
   for (var y = 0; y < 5; y++) {
     for (var x = 0; x < 6; x++) {
       if (map[y][x] != '#') continue;
-      final r = Rect.fromLTWH(x * u, y * u + u * .35, u + .5, u + .5);
+      final r = Rect.fromLTWH(x * u, y * u + u * .4, u - 1.5, u - 1.5);
       final p = y < 3;
-      c.drawRect(r, fill(p ? Pal.sun : const Color(0xFFB8C0D4)));
-      if (y == 0 || map[y - 1][x] != '#') c.drawRect(Rect.fromLTWH(r.left, r.top, r.width, u * .25), fill(alpha(Pal.ink, .35)));
+      c.drawRect(r, fill(p ? const Color(0xFFE8346B) : const Color(0xFF7787A8)));
     }
   }
   ball(c, Offset(4.5 * u, 2.9 * u), u * .4, Colors.white);

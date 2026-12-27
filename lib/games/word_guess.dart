@@ -8,8 +8,9 @@ import '../logic/words.dart';
 const wordDef = GameDef(
   id: 'word',
   title: 'Word Guess',
-  shelf: Shelf.cards,
   color: Color(0xFF3FA66B),
+  card: Color(0xFFFFECCE),
+  ink: Color(0xFF424953),
   goal: 'Find the hidden five letter word',
   howTo: [
     'Type a five letter word and press Enter.',

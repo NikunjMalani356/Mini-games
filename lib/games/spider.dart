@@ -8,8 +8,9 @@ import '../logic/spider.dart';
 const spiderDef = GameDef(
   id: 'spider',
   title: 'Spider Solitaire',
-  shelf: Shelf.cards,
   color: Color(0xFF1E7A4C),
+  card: Color(0xFF01743B),
+  ink: Color(0xFFFEE7BB),
   goal: 'Build full runs from King to Ace',
   howTo: [
     'Place a card on any card that is one higher. Tap a card for the best move, or drag it.',
@@ -449,7 +450,7 @@ void _suit(Canvas c, Offset p, double r, int s) {
 
 void _face(Canvas c, double w, double h, int rank, int suit, {bool glow = false}) {
   final r = Rect.fromCenter(center: Offset.zero, width: w, height: h);
-  rr(c, r.translate(0, 1.5), w * .12, const Color(0x55000000));
+  if (!flatArt) rr(c, r.translate(0, 1.5), w * .12, const Color(0x55000000));
   rr(c, r, w * .12, glow ? const Color(0xFFFFF3C4) : Colors.white);
   rrStroke(c, r.deflate(.4), w * .12, glow ? Pal.sun : const Color(0xFFC9CFDD), glow ? 2 : .8);
   final col = suit.isEven ? const Color(0xFF26294A) : const Color(0xFFE03E52);
@@ -472,7 +473,7 @@ void _face(Canvas c, double w, double h, int rank, int suit, {bool glow = false}
 
 void _back(Canvas c, double w, double h) {
   final r = Rect.fromCenter(center: Offset.zero, width: w, height: h);
-  rr(c, r.translate(0, 1.5), w * .12, const Color(0x55000000));
+  if (!flatArt) rr(c, r.translate(0, 1.5), w * .12, const Color(0x55000000));
   rr(c, r, w * .12, Colors.white);
   rr(c, r.deflate(w * .06), w * .08, const Color(0xFF5B5BF0));
   c.drawPath(starPath(Offset.zero, w * .24), fill(alpha(Colors.white, .85)));

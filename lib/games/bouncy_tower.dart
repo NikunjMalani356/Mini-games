@@ -7,8 +7,9 @@ import '../core/game.dart';
 const towerDef = GameDef(
   id: 'tower',
   title: 'Bouncy Tower',
-  shelf: Shelf.arcade,
   color: Color(0xFFD6457F),
+  card: Color(0xFF4D1E42),
+  ink: Color(0xFFFCD32D),
   goal: 'Drop through the gaps to the bottom',
   howTo: [
     'Drag left or right to turn the tower.',
@@ -339,7 +340,9 @@ void _thumb(Canvas c, Size s) {
     final f = [for (final x in a) if (sin(x) > 0) pt(y, x, 1)];
     for (var i = 0; i < f.length - 1; i++) {
       if ((f[i + 1] - f[i]).distance < R * .3) {
-        c.drawPath(polygon([f[i], f[i + 1], f[i + 1] + Offset(0, h), f[i] + Offset(0, h)]), fill(shade(col, -.3)));
+        final q = polygon([f[i], f[i + 1], f[i + 1] + Offset(0, h), f[i] + Offset(0, h)]);
+        c.drawPath(q, fill(shade(col, -.2)));
+        c.drawPath(q, stroke(shade(col, -.2), 1));
       }
     }
     c.drawPath(polygon([for (final x in a) pt(y, x, 1), for (final x in a.reversed) pt(y, x, .2)]), fill(col));
@@ -347,9 +350,7 @@ void _thumb(Canvas c, Size s) {
 
   void pole(double y0, double y1) => c.drawRect(
       Rect.fromLTRB(m - R * .24, y0, m + R * .24, y1),
-      Paint()
-        ..shader = const LinearGradient(colors: [Color(0xFF6B3A8C), Color(0xFFC79BE8), Color(0xFF5A2E78)])
-            .createShader(Rect.fromLTRB(m - R * .24, 0, m + R * .24, 1)));
+      fill(const Color(0xFF7B3B93)));
   pole(s.height * .7, s.height);
   ring(s.height * .84, .2, const Color(0xFFFFB86B), s.height * .06);
   pole(s.height * .4, s.height * .84);

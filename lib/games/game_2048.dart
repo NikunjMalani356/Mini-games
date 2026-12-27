@@ -7,8 +7,9 @@ import '../core/game.dart';
 const g2048Def = GameDef(
   id: 'g2048',
   title: '2048',
-  shelf: Shelf.numbers,
   color: Color(0xFFD9822B),
+  card: Color(0xFFC87C6F),
+  ink: Color(0xFFFFF1E1),
   goal: 'Swipe, join tiles and hit the target',
   howTo: [
     'Swipe to slide all tiles to one side.',

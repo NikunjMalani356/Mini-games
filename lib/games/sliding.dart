@@ -8,8 +8,9 @@ import '../core/game.dart';
 const slidingDef = GameDef(
   id: 'sliding',
   title: 'Sliding Picture',
-  shelf: Shelf.puzzle,
   color: Color(0xFF2F7F9E),
+  card: Color(0xFF325771),
+  ink: Color(0xFFFFFFFF),
   goal: 'Slide the tiles back into a picture',
   howTo: [
     'Tap a tile next to the gap and it slides over. Tap further away to push a whole line.',
@@ -189,9 +190,9 @@ void _paintScene(Canvas c, Size s, int k) {
   final w = s.width, h = s.height;
   void sky(Color a, Color b) => c.drawRect(
       Offset.zero & s,
-      Paint()
+      flatArt ? fill(a) : (Paint()
         ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [a, b])
-            .createShader(Offset.zero & s));
+            .createShader(Offset.zero & s)));
   void hill(double y, double amp, double ph, Color col) {
     final p = Path()..moveTo(0, h);
     for (var i = 0; i <= 24; i++) {

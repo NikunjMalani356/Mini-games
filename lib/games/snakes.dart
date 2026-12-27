@@ -7,8 +7,9 @@ import '../core/game.dart';
 const snakesDef = GameDef(
   id: 'snakes',
   title: 'Snakes',
-  shelf: Shelf.arcade,
   color: Color(0xFF2FAE72),
+  card: Color(0xFF0E121B),
+  ink: Color(0xFFFFBE30),
   goal: 'Eat, grow and outsmart the others',
   howTo: [
     'Drag anywhere to steer your snake.',
@@ -346,7 +347,6 @@ class SnakesGame extends MiniGame {
 
 void _thumb(Canvas c, Size s) {
   final w = s.width;
-  c.drawRect(Offset.zero & s, fill(const Color(0xFF1B2C4A)));
   void snake(List<Offset> k, double r, Color a, Color b, double dir) {
     final p = Path()..moveTo(k[0].dx * w, k[0].dy * w);
     p.cubicTo(k[1].dx * w, k[1].dy * w, k[2].dx * w, k[2].dy * w, k[3].dx * w, k[3].dy * w);

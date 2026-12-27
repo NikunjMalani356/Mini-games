@@ -8,8 +8,9 @@ import '../core/game.dart';
 const faceDef = GameDef(
   id: 'faces',
   title: 'Guess the Face',
-  shelf: Shelf.versus,
   color: Color(0xFF8E5BC8),
+  card: Color(0xFF91599A),
+  ink: Color(0xFFFEBA31),
   goal: "Work out the bot's secret person",
   howTo: [
     'Ask one question per turn. Faces that do not fit turn over by themselves.',
@@ -115,6 +116,9 @@ class FaceGame extends MiniGame {
   }
 
   int get _left => up.where((u) => u).length;
+
+  @override
+  bool get versus => true;
 
   @override
   List<Chip2> chips() => [

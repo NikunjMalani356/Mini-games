@@ -6,7 +6,6 @@ import '../core/level.dart';
 import '../core/store.dart';
 import '../registry.dart';
 import 'difficulty_screen.dart';
-import 'game_screen.dart';
 import 'ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -17,8 +16,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Shelf? _shelf;
-
   Future<void> _open(Widget w) async {
     Sound.play(Sfx.whoosh, volume: .6);
     await Navigator.of(context).push(slideRoute(w));
@@ -27,111 +24,71 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final games = [for (final g in allGames) if (_shelf == null || g.shelf == _shelf) g];
-    final last = allGames.where((g) => g.id == Store.lastGame).firstOrNull;
     final w = MediaQuery.sizeOf(context).width;
     final cols = w > 900 ? 4 : (w > 600 ? 3 : 2);
+    final done = allGames.fold(0, (s, g) => s + Store.cleared(g.id));
     return Scaffold(
       backgroundColor: Pal.page,
-      body: SafeArea(
-        bottom: false,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 16, 6),
-            child: Row(children: [
-              const Expanded(child: Label('Mini Games', size: 28, align: TextAlign.left)),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-                child: Row(children: [const CoinIcon(), const SizedBox(width: 6), Label('${Store.coins}', size: 17)]),
+      body: Column(children: [
+        Container(
+          decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: Pal.line, width: 4))),
+          padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 14, 10),
+          child: Row(children: [
+            Semantics(
+              button: true,
+              label: 'Settings',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  Sound.play(Sfx.tap);
+                  popSheet(context, (_) => const SettingsSheet());
+                },
+                child: const SizedBox(width: 52, height: 48, child: Center(child: MenuLines())),
               ),
-              const SizedBox(width: 10),
-              RoundIcon(Icons.settings_rounded, () => popSheet(context, (_) => const SettingsSheet()), size: 42, tip: 'Settings'),
-            ]),
-          ),
-          SizedBox(
-            height: 50,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              children: [
-                for (final s in [null, ...Shelf.values])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: GestureDetector(
-                      onTap: () {
-                        Sound.play(Sfx.select);
-                        setState(() => _shelf = s);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 17),
-                        decoration:
-                            BoxDecoration(color: s == _shelf ? Pal.ink : Colors.white, borderRadius: BorderRadius.circular(20)),
-                        child: Label(s?.label ?? 'All games', size: 15, color: s == _shelf ? Colors.white : Pal.ink),
-                      ),
-                    ),
-                  ),
-              ],
             ),
-          ),
-          Expanded(
-            child: CustomScrollView(
-              key: ValueKey(_shelf),
-              slivers: [
-                if (_shelf == null && last != null)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-                      child: DropIn(index: 0, child: _continueCard(last)),
-                    ),
-                  ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(18, 14, 18, 24 + MediaQuery.paddingOf(context).bottom),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: .86),
-                    itemCount: games.length,
-                    itemBuilder: (_, i) => DropIn(
-                        key: ValueKey('$_shelf${games[i].id}'),
-                        index: i < 8 ? i + 1 : 1,
-                        child: GameCard(games[i], () => _open(DifficultyScreen(def: games[i])))),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-
-  Widget _continueCard(GameDef g) {
-    final d = Store.lastDiff;
-    return PressButton(
-      color: g.color,
-      radius: 26,
-      depth: 6,
-      padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-      onTap: () => _open(GameScreen(def: g, diff: d)),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Label('Keep playing', size: 13, color: Colors.white),
-            Label(g.title, size: 22, color: Colors.white, align: TextAlign.left, maxLines: 1),
-            Label('${d.label}, level ${Store.level(g.id, d)}', size: 14, bold: false, color: Colors.white),
+            const Spacer(),
+            _pill(Pal.plum, Colors.white, const Icon(Icons.star_rounded, color: Pal.sun, size: 25), '$done'),
+            const SizedBox(width: 10),
+            _pill(Pal.cream, Pal.slate, const CoinIcon(size: 25), '${Store.coins}'),
           ]),
         ),
-        Container(
-          width: 50,
-          height: 50,
-          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-          child: Icon(Icons.play_arrow_rounded, size: 36, color: shade(g.color, -.15)),
+        Expanded(
+          child: GridView.builder(
+            padding: EdgeInsets.fromLTRB(14, 18, 14, 24 + MediaQuery.paddingOf(context).bottom),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .765),
+            itemCount: allGames.length,
+            itemBuilder: (_, i) => DropIn(
+                key: ValueKey(allGames[i].id),
+                index: i < 8 ? i + 1 : 1,
+                child: GameCard(allGames[i], () => _open(DifficultyScreen(def: allGames[i])))),
+          ),
         ),
       ]),
     );
   }
+
+  Widget _pill(Color bg, Color fg, Widget icon, String s) => Container(
+        height: 44,
+        padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
+        child: Row(children: [icon, const SizedBox(width: 9), Label(s, size: 19, heavy: true, color: fg)]),
+      );
+}
+
+/// Three bars of the settings button.
+class MenuLines extends StatelessWidget {
+  const MenuLines({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final (i, w) in const [34.0, 22.0].indexed)
+          Container(
+              margin: EdgeInsets.only(top: i == 0 ? 0 : 7),
+              width: w,
+              height: 4.5,
+              decoration: BoxDecoration(color: Pal.rose, borderRadius: BorderRadius.circular(4))),
+      ]);
 }
 
 class GameCard extends StatelessWidget {
@@ -140,50 +97,27 @@ class GameCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final n = Store.cleared(g.id);
-    return PressButton(
-      onTap: onTap,
-      color: Colors.white,
-      radius: 26,
-      depth: 6,
-      padding: const EdgeInsets.all(7),
-      child: Column(children: [
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: SizedBox.expand(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: PaintFn((c, s) {
-                    c.drawRect(
-                        Offset.zero & s,
-                        Paint()
-                          ..shader = LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [shade(g.color, .18), g.color]).createShader(Offset.zero & s));
-                    g.thumb(c, s);
-                  }),
+  Widget build(BuildContext context) => PressButton(
+        onTap: onTap,
+        color: Colors.white,
+        radius: 30,
+        padding: const EdgeInsets.all(7),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: ColoredBox(
+            color: g.card,
+            child: Stack(fit: StackFit.expand, children: [
+              LayoutBuilder(
+                builder: (_, b) => Padding(
+                  padding: EdgeInsets.only(top: b.maxHeight * .315),
+                  child: ClipRect(child: RepaintBoundary(child: CustomPaint(painter: PaintFn(g.picture)))),
                 ),
               ),
-            ),
+              Padding(padding: const EdgeInsets.fromLTRB(15, 14, 8, 0), child: Align(alignment: Alignment.topLeft, child: CardTitle(g.title, g.ink, size: 15.5))),
+            ]),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 7, 6, 3),
-          child: Row(children: [
-            Expanded(child: Label(g.title, size: 15.5, align: TextAlign.left, maxLines: 1)),
-            if (n > 0) ...[
-              const Icon(Icons.check_circle_rounded, size: 15, color: Pal.mint),
-              const SizedBox(width: 2),
-              Label('$n', size: 13, color: Pal.mint),
-            ],
-          ]),
-        ),
-      ]),
-    );
-  }
+      );
 }
 
 Route<void> slideRoute(Widget w) => PageRouteBuilder(
@@ -210,12 +144,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
   Widget _row(IconData i, String s, bool v, void Function(bool) set) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Icon(i, color: Pal.primary),
+          Icon(i, color: Pal.rose),
           const SizedBox(width: 12),
           Expanded(child: Label(s, size: 17, align: TextAlign.left)),
           Switch(
               value: v,
-              activeTrackColor: Pal.mint,
+              activeTrackColor: Pal.plum,
               onChanged: (x) {
                 setState(() => set(x));
                 Sound.play(Sfx.select);
@@ -237,7 +171,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
         SizedBox(
             width: double.infinity,
             child: PressButton(
-                color: Pal.mint, onTap: () => Navigator.of(context).pop(), child: const Label('Done', size: 18, color: Colors.white))),
+                color: Pal.go, onTap: () => Navigator.of(context).pop(), child: const Label('DONE', size: 18, color: Colors.white))),
       ]);
 }
 
@@ -250,8 +184,8 @@ IconData diffIcon(Difficulty d) => switch (d) {
     };
 
 Color diffColor(Difficulty d) => switch (d) {
-      Difficulty.easy => Pal.mint,
-      Difficulty.medium => Pal.sky,
-      Difficulty.hard => Pal.orange,
-      Difficulty.expert => const Color(0xFF8E3BD1),
+      Difficulty.easy => const Color(0xFF44AB58),
+      Difficulty.medium => const Color(0xFF267EC5),
+      Difficulty.hard => const Color(0xFFF08A3C),
+      Difficulty.expert => const Color(0xFF915998),
     };

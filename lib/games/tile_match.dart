@@ -8,8 +8,9 @@ import '../core/game.dart';
 const tilesDef = GameDef(
   id: 'tiles',
   title: 'Tile Trio',
-  shelf: Shelf.puzzle,
   color: Color(0xFF9C5B36),
+  card: Color(0xFF6F3A28),
+  ink: Color(0xFFFEC279),
   goal: 'Match three of a kind until the table is empty',
   howTo: [
     'Tap a tile that nothing covers to move it to the tray.',

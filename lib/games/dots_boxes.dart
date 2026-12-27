@@ -9,8 +9,9 @@ import 'versus.dart';
 const dotsDef = GameDef(
   id: 'dots',
   title: 'Dots & Boxes',
-  shelf: Shelf.versus,
   color: Color(0xFF8F7CF0),
+  card: Color(0xFFDED2FF),
+  ink: Color(0xFFEB5E55),
   goal: 'Close more boxes than your rival',
   howTo: [
     'Tap between two dots to draw a line.',

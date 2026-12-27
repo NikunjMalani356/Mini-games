@@ -9,8 +9,9 @@ import 'versus.dart';
 const checkersDef = GameDef(
   id: 'checkers',
   title: 'Checkers',
-  shelf: Shelf.versus,
   color: Color(0xFF8C5A6B),
+  card: Color(0xFF7E535D),
+  ink: Color(0xFFEDDBC3),
   goal: 'Take every piece of your rival',
   howTo: [
     'Move one step diagonally forward. Tap a piece, then tap where it should go.',
@@ -218,6 +219,12 @@ void _man(Canvas c, Offset p, double r, int v, {bool glow = false}) {
   if (r <= 0) return;
   final col = v > 0 ? p1Color : p2Color;
   if (glow) c.drawCircle(p, r * 1.16, fill(Pal.sun));
+  if (flatArt) {
+    c.drawCircle(p, r, fill(const Color(0xFF101114)));
+    c.drawCircle(p, r * .84, fill(v > 0 ? Colors.white : Pal.slate));
+    if (v.abs() == 2) crown(c, p, r * .46, Pal.amber);
+    return;
+  }
   c.drawCircle(p + Offset(0, r * .2), r, fill(alpha(Pal.ink, .4)));
   c.drawCircle(p + Offset(0, r * .1), r, fill(shade(col, -.45)));
   c.drawCircle(p, r, fill(col));
@@ -234,15 +241,16 @@ void crown(Canvas c, Offset p, double r, Color col) => c.drawPath(
     fill(col));
 
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .25;
+  final u = s.width * .26;
   c.save();
-  c.translate(s.width / 2, s.height / 2);
-  c.rotate(.18);
-  for (var y = -3; y < 3; y++) {
-    for (var x = -3; x < 3; x++) {
-      c.drawRect(Rect.fromLTWH(x * u, y * u, u + .5, u + .5), fill((x + y).isEven ? const Color(0xFFF1D9B8) : const Color(0xFFB07A5B)));
+  c.translate(s.width * .45, s.height * .2);
+  c.rotate(.26);
+  for (var y = 0; y < 5; y++) {
+    for (var x = -3; x < 4; x++) {
+      c.drawRect(Rect.fromLTWH(x * u, y * u, u + .5, u + .5), fill((x + y).isEven ? const Color(0xFFEBDCC5) : const Color(0xFFB59877)));
     }
   }
-  for (final (x, y, v) in [(-1, 0, 1), (0, -1, -1), (1, -2, -1), (1, 0, 2), (-2, 1, 1), (0, 1, 1), (-2, -1, -1)]) _man(c, Offset((x + .5) * u, (y + .5) * u), u * .4, v);
+  c.drawLine(Offset(-3 * u, 0), Offset(4 * u, 0), stroke(const Color(0xFF101114), u * .08));
+  for (final (x, y, v) in [(0, 1, -1), (-2, 1, -1), (1, 0, -1), (1, 2, 1), (0, 3, 1), (-1, 2, 2)]) _man(c, Offset((x + .5) * u, (y + .5) * u), u * .39, v);
   c.restore();
 }

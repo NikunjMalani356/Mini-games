@@ -8,8 +8,9 @@ import '../logic/number_match.dart';
 const matchDef = GameDef(
   id: 'match',
   title: 'Number Match',
-  shelf: Shelf.numbers,
   color: Color(0xFF0FA3D9),
+  card: Color(0xFF00C2EE),
+  ink: Color(0xFFFFFFFF),
   goal: 'Pair equal numbers or pairs that make ten',
   howTo: [
     'Tap two numbers that are the same, or that add up to 10.',

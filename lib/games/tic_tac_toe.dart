@@ -9,8 +9,9 @@ import 'versus.dart';
 const ticDef = GameDef(
   id: 'tictactoe',
   title: 'Tic Tac Toe',
-  shelf: Shelf.versus,
   color: Color(0xFF4C8DAE),
+  card: Color(0xFF548198),
+  ink: Color(0xFFFFFFFF),
   goal: 'Get your marks in a row, twice',
   howTo: [
     'Tap a square to place your cross.',

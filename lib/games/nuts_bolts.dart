@@ -8,8 +8,9 @@ import '../logic/nuts.dart';
 const nutsDef = GameDef(
   id: 'nuts',
   title: 'Nuts & Bolts',
-  shelf: Shelf.puzzle,
   color: Color(0xFF6C4AB6),
+  card: Color(0xFF282035),
+  ink: Color(0xFFFD6284),
   goal: 'Sort every color onto its own bolt',
   howTo: [
     'Tap a bolt to lift its top nuts, then tap another bolt to drop them.',
@@ -266,6 +267,11 @@ class NutsGame extends MiniGame {
 
 void _bolt(Canvas c, Offset base, double nw, double nh, {bool lit = false, double k = 4}) {
   final h = nh * (k + .75);
+  if (flatArt) {
+    rr(c, Rect.fromLTRB(base.dx - nw * .11, base.dy - h, base.dx + nw * .11, base.dy), nw * .11, const Color(0xFFB9C1D3));
+    rr(c, Rect.fromCenter(center: base + Offset(0, nh * .24), width: nw * 1.12, height: nh * .46), nh * .23, const Color(0xFFE6EAF2));
+    return;
+  }
   final rod = Rect.fromLTRB(base.dx - nw * .15, base.dy - h, base.dx + nw * .15, base.dy);
   if (lit) c.drawOval(Rect.fromCenter(center: base + Offset(0, nh * .25), width: nw * 1.35, height: nh * 1.3), fill(alpha(Pal.sun, .4)));
   c.drawRRect(
@@ -282,6 +288,14 @@ void _bolt(Canvas c, Offset base, double nw, double nh, {bool lit = false, doubl
 
 void _nut(Canvas c, Offset p, double w, double h, Color? color, {double alphaV = 1, double spin = 0}) {
   final col = color ?? const Color(0xFF4A4568);
+  if (flatArt) {
+    final r = Rect.fromCenter(center: p, width: w, height: h * .92);
+    rr(c, r, h * .24, col);
+    for (final e in [-w * .24, w * .24]) {
+      c.drawLine(Offset(p.dx + e, r.top), Offset(p.dx + e, r.bottom), stroke(shade(col, -.2), w * .035, cap: StrokeCap.butt));
+    }
+    return;
+  }
   Color a(double s) => alpha(shade(col, s), alphaV);
   final t = -h * .42, b = h * .42, e = h * .2;
   final wob = sin(spin) * .1;

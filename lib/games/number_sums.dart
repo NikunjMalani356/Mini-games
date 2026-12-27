@@ -8,8 +8,9 @@ import '../logic/number_sums.dart';
 const sumsDef = GameDef(
   id: 'sums',
   title: 'Number Sums',
-  shelf: Shelf.numbers,
   color: Color(0xFF12B5A6),
+  card: Color(0xFFE2F1F4),
+  ink: Color(0xFF9C5479),
   goal: 'Erase numbers until every sum is right',
   howTo: [
     'The blue number beside a line is the sum its numbers must reach.',
@@ -126,11 +127,11 @@ class SumsGame extends MiniGame {
         Tool(Icons.backspace_rounded, 'Erase', () {
           _erase = true;
           refresh();
-        }, active: _erase),
+        }, active: _erase, toggle: true),
         Tool(Icons.radio_button_unchecked_rounded, 'Keep', () {
           _erase = false;
           refresh();
-        }, active: !_erase),
+        }, active: !_erase, toggle: true),
         hintTool(),
       ];
 
@@ -180,7 +181,7 @@ class SumsGame extends MiniGame {
 }
 
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .2, o = Offset(s.width / 2 - u * 1.5, s.height / 2 - u * 1.5);
+  final u = s.width * .185, o = Offset(s.width / 2 - u, s.height / 2 - u * 1.02);
   const v = [6, 1, 9, 2, 8, 4, 7, 3, 5];
   for (var i = 0; i < 9; i++) {
     final p = o + Offset((i % 3 + .5) * u, (i ~/ 3 + .5) * u);
@@ -191,12 +192,12 @@ void _thumb(Canvas c, Size s) {
   }
   for (final (i, t) in ['15', '12', '10'].indexed) {
     final p = o + Offset(-u * .5, (i + .5) * u);
-    rr(c, Rect.fromCenter(center: p, width: u * .8, height: u * .8), u * .2, const Color(0xFF0B7F75));
-    text(c, t, p, u * .4, Colors.white);
+    rr(c, Rect.fromCenter(center: p, width: u * .8, height: u * .8), u * .2, const Color(0xFFB8DDEF));
+    text(c, t, p, u * .4, Pal.slate);
   }
   for (final (i, t) in ['13', '11', '13'].indexed) {
     final p = o + Offset((i + .5) * u, -u * .5);
-    rr(c, Rect.fromCenter(center: p, width: u * .8, height: u * .8), u * .2, const Color(0xFF0B7F75));
-    text(c, t, p, u * .4, Colors.white);
+    rr(c, Rect.fromCenter(center: p, width: u * .8, height: u * .8), u * .2, const Color(0xFFB8DDEF));
+    text(c, t, p, u * .4, Pal.slate);
   }
 }

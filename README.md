@@ -2,7 +2,7 @@
 
 30 small games in one Flutter app for Android and iOS. Everything is drawn in
 code and every sound is made by a script, so there are no third-party assets
-besides the Fredoka font (OFL, see `assets/fonts/OFL.txt`).
+besides the Montserrat font (OFL, see `assets/fonts/OFL.txt`).
 
 ## Run
 

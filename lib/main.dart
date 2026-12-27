@@ -43,7 +43,7 @@ class _MiniGamesAppState extends State<MiniGamesApp> with WidgetsBindingObserver
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
-          fontFamily: 'Fredoka',
+          fontFamily: 'Montserrat',
           colorScheme: ColorScheme.fromSeed(seedColor: Pal.primary),
           scaffoldBackgroundColor: Pal.page,
         ),
