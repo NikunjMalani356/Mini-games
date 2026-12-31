@@ -8,9 +8,9 @@ import 'package:mini_games/screens/home_screen.dart';
 
 /// Opens every game in every mode, lets it run and plays a few moves.
 void main() {
-  test('thirty games with unique ids', () {
-    expect(allGames.length, 30);
-    expect({for (final g in allGames) g.id}.length, 30);
+  test('all games have unique ids', () {
+    expect(allGames.length, 32);
+    expect({for (final g in allGames) g.id}.length, 32);
   });
 
   testWidgets('the menu opens', (t) async {

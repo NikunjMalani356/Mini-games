@@ -10,8 +10,8 @@ const ticDef = GameDef(
   id: 'tictactoe',
   title: 'Tic Tac Toe',
   color: Color(0xFF4C8DAE),
-  card: Color(0xFF548198),
-  ink: Color(0xFFFFFFFF),
+  card: Color(0xFF00C4F3),
+  ink: Color(0xFF22254F),
   goal: 'Get your marks in a row, twice',
   howTo: [
     'Tap a square to place your cross.',
@@ -20,6 +20,7 @@ const ticDef = GameDef(
   ],
   create: TicGame.new,
   thumb: _thumb,
+  wide: true,
   twoPlayers: true,
 );
 
@@ -137,11 +138,14 @@ class TicGame extends MiniGame with Versus {
   }
 }
 
+/// A cross with an outline all around, also at its four ends.
 void _x(Canvas c, double r, double t, [bool dim = false]) {
-  for (final (w, col) in [(r * .92, Pal.ink), (r * .52, alpha(p1Color, dim ? .55 : 1))]) {
-    final a = easeOut(t * 1.7), b = easeOut((t - .4) * 1.7);
-    c.drawLine(Offset(-r, -r), Offset(-r + 2 * r * a, -r + 2 * r * a), stroke(col, w, cap: StrokeCap.butt));
-    if (b > 0) c.drawLine(Offset(r, -r), Offset(r - 2 * r * b, -r + 2 * r * b), stroke(col, w, cap: StrokeCap.butt));
+  final a = easeOut(t * 1.7), b = easeOut((t - .4) * 1.7);
+  // [more] lengthens the dark lines so that they show behind the ends.
+  for (final (w, col, more) in [(r * .92, Pal.ink, r * .2 * sqrt1_2), (r * .52, alpha(p1Color, dim ? .55 : 1), 0.0)]) {
+    final from = r + more, len = 2 * from;
+    if (a > 0) c.drawLine(Offset(-from, -from), Offset(-from + len * a, -from + len * a), stroke(col, w, cap: StrokeCap.butt));
+    if (b > 0) c.drawLine(Offset(from, -from), Offset(from - len * b, -from + len * b), stroke(col, w, cap: StrokeCap.butt));
   }
 }
 
@@ -152,13 +156,16 @@ void _o(Canvas c, double r, double t, [bool dim = false]) {
   }
 }
 
+/// The board itself, close up, with three crosses in a row.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .27, m = s.center(Offset.zero);
-  for (final k in [-.5, .5]) {
-    c.drawLine(m + Offset(u * k, -u * 1.45), m + Offset(u * k, u * 1.45), stroke(Pal.ink, u * .14));
-    c.drawLine(m + Offset(-u * 1.45, u * k), m + Offset(u * 1.45, u * k), stroke(Pal.ink, u * .14));
+  final k = min(s.width, s.height * 1.15), u = k * .27;
+  c.translate(s.width / 2, k * .45);
+  c.rotate(-.1);
+  for (final d in [-.5, .5]) {
+    c.drawLine(Offset(u * d, -u * 1.4), Offset(u * d, u * 2), stroke(Pal.ink, u * .13));
+    c.drawLine(Offset(-u * 2.2, u * d), Offset(u * 2.2, u * d), stroke(Pal.ink, u * .13));
   }
-  for (final (x, y, p) in [(-1, -1, 1), (0, 0, 1), (1, 1, 1), (1, -1, 2), (-1, 1, 2)]) {
-    at(c, m + Offset(x * u, y * u), 1, () => p == 1 ? _x(c, u * .24, 1) : _o(c, u * .24, 1));
+  for (final (x, y, p) in const [(-1, 1, 1), (0, 0, 1), (1, -1, 1), (-1, -1, 2), (1, 0, 2), (0, 1, 2)]) {
+    at(c, Offset(x * u, y * u), 1, () => p == 1 ? _x(c, u * .28, 1) : _o(c, u * .28, 1));
   }
 }

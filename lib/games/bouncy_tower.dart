@@ -20,6 +20,7 @@ const towerDef = GameDef(
   ],
   create: TowerGame.new,
   thumb: _thumb,
+  pops: true,
   endless: true,
   wide: true,
 );
@@ -526,6 +527,18 @@ class TowerGame extends MiniGame {
     _trail
       ..clear()
       ..addAll([for (var i = 0; i < 6; i++) y - i * .085]);
+    if (artLayer == Art.front) {
+      // Pieces of the broken plates fly over the frame.
+      final col = _plateColor(floors[0]);
+      for (final (x, y, k, turn) in const [(.005, .6, .13, -.35), (.975, .4, .115, .5), (.8, 1.03, .105, -.15)]) {
+        final piece = polygon([const Offset(-1, -.2), const Offset(-.2, -.62), const Offset(1, -.3), const Offset(.72, .42), const Offset(-.62, .5)]);
+        at(c, Offset(x * s.width, y * s.height), k * s.shortestSide, () {
+          c.drawPath(piece.shift(const Offset(-.04, .3)), fill(shade(col, -.38)));
+          c.drawPath(piece, fill(shade(col, .1)));
+        }, angle: turn);
+      }
+      return;
+    }
     c.save();
     c.clipRect(_screen);
     c.drawRect(

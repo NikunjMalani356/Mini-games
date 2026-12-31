@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'fonts.dart';
 
 /// App palette.
 class Pal {
@@ -40,6 +41,22 @@ class Pal {
 /// Used for the pictures on the menu cards.
 bool flatArt = false;
 
+/// Which part of a menu picture is being drawn. The front part of a card sticks
+/// out over its white frame, so the menu draws it apart from the rest.
+enum Art { whole, back, front }
+
+Art artLayer = Art.whole;
+
+/// Should the back or the front part be drawn now?
+bool get artBack => artLayer != Art.front;
+bool get artFront => artLayer != Art.back;
+
+/// On the menu the front part may be placed a little differently.
+bool get artSplit => artLayer != Art.whole;
+
+/// While true, [text] uses the thickest weight. On for the menu pictures.
+bool boldArt = false;
+
 Color shade(Color c, double amt) =>
     amt >= 0 ? Color.lerp(c, Colors.white, amt)! : Color.lerp(c, const Color(0xFF10122E), -amt)!;
 
@@ -60,18 +77,19 @@ void clearTextCache() => _textCache.clear();
 
 TextPainter _layout(String s, double size, Color color, bool bold, double? maxWidth, [TextAlign align = TextAlign.center]) {
   final sz = (size * 4).round() / 4;
-  final key = '$s|$sz|${color.toARGB32()}|$bold|${maxWidth?.round()}|${align.index}';
+  final weight = !bold ? FontWeight.w500 : (boldArt ? FontWeight.w900 : FontWeight.w700);
+  final key = '$s|$sz|${color.toARGB32()}|${weight.value}|${maxWidth?.round()}|${align.index}';
   final hit = _textCache.remove(key);
   if (hit != null) return _textCache[key] = hit;
   final tp = TextPainter(
     text: TextSpan(
       text: s,
       style: TextStyle(
-        fontFamily: 'Montserrat',
+        fontFamily: Fonts.family(weight),
         fontSize: sz,
         height: 1.1,
         color: color,
-        fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+        fontWeight: weight,
       ),
     ),
     textAlign: align,
@@ -143,42 +161,25 @@ void tile(Canvas c, Rect r, double rad, Color color, {double depth = .09, bool s
   }
 }
 
-/// A square gem block with bevelled edges, used by the block games.
+/// A square block with four slanted edges around a flat face: the light comes
+/// from the top left. Blocks that touch are parted by a thin dark seam.
 void block(Canvas c, Rect r, Color color, {double gap = .04}) {
-  final b = r.deflate(r.width * gap);
-  final rad = b.width * .16;
-  if (flatArt) return rr(c, b, rad, color);
-  rr(c, b, rad, shade(color, -.25));
-  final path = Path()
-    ..moveTo(b.left + rad * .4, b.top + rad * .4)
-    ..lineTo(b.right - rad * .4, b.top + rad * .4)
-    ..lineTo(b.center.dx, b.center.dy)
-    ..close();
+  if (flatArt) {
+    final b = r.deflate(r.width * gap);
+    return rr(c, b, b.width * .16, color);
+  }
+  final b = r.deflate(r.width * .014), face = b.deflate(b.width * .14), round = b.width * .045;
+  c.drawRect(r.inflate(r.width * .012), fill(Color.lerp(color, Colors.black, .67)!));
   c.save();
-  c.clipRRect(RRect.fromRectAndRadius(b, Radius.circular(rad)));
-  c.drawPath(path, fill(shade(color, .38)));
-  c.drawPath(
-      Path()
-        ..moveTo(b.left, b.top)
-        ..lineTo(b.center.dx, b.center.dy)
-        ..lineTo(b.left, b.bottom)
-        ..close(),
-      fill(shade(color, .12)));
-  c.drawPath(
-      Path()
-        ..moveTo(b.right, b.top)
-        ..lineTo(b.center.dx, b.center.dy)
-        ..lineTo(b.right, b.bottom)
-        ..close(),
-      fill(shade(color, -.1)));
+  c.clipRRect(RRect.fromRectAndRadius(b, Radius.circular(round)));
+  c.drawRect(b, fill(Color.lerp(color, Colors.white, .19)!)); // Left edge.
+  c.drawPath(polygon([b.topLeft, b.topRight, face.topRight, face.topLeft]), fill(Color.lerp(color, Colors.white, .4)!));
+  c.drawPath(polygon([b.topRight, b.bottomRight, face.bottomRight, face.topRight]), fill(Color.lerp(color, Colors.black, .16)!));
+  c.drawPath(polygon([b.bottomLeft, b.bottomRight, face.bottomRight, face.bottomLeft]), fill(Color.lerp(color, Colors.black, .23)!));
   c.restore();
-  final face = b.deflate(b.width * .15);
-  c.drawRRect(
-      RRect.fromRectAndRadius(face, Radius.circular(rad * .8)),
-      Paint()
-        ..shader = LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [shade(color, .14), color])
-            .createShader(face));
+  rr(c, face, round, color);
+  c.drawPath(polygon([face.topRight.translate(0, round), face.bottomRight.translate(0, -round), face.bottomRight.translate(-round, 0), face.bottomLeft.translate(round, 0)]),
+      fill(alpha(Colors.black, .022)));
 }
 
 /// Glossy ball.

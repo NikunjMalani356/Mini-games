@@ -8,22 +8,29 @@ const g2048Def = GameDef(
   id: 'g2048',
   title: '2048',
   color: Color(0xFFD9822B),
-  card: Color(0xFFC87C6F),
-  ink: Color(0xFFFFF1E1),
-  goal: 'Swipe, join tiles and hit the target',
+  card: _board,
+  ink: Color(0xFFFFC02E),
+  goal: 'Swipe, join tiles and beat your best',
   howTo: [
     'Swipe to slide all tiles to one side.',
     'Two equal tiles melt into one with double the value.',
-    'Make the target tile before the board fills up.',
+    'Every join adds its value to your score.',
+    'The game goes on until no tile can move. How far do you get?',
   ],
   create: Game2048.new,
   thumb: _thumb,
+  wide: true,
+  endless: true,
+  pointsPerCoin: 100,
 );
 
+/// Warm colors for 2, 4, 8 … 2048 and 4096.
 const _cols = [
-  Color(0xFFFFF1DC), Color(0xFFFFE3B8), Color(0xFFFFC078), Color(0xFFFF9F45), Color(0xFFFF7A4D), Color(0xFFF7533B), //
-  Color(0xFFFFD43B), Color(0xFFFCC419), Color(0xFF94D82D), Color(0xFF20C997), Color(0xFF339AF0), Color(0xFF7950F2),
+  Color(0xFFFFF1E1), Color(0xFFFFDDB3), Color(0xFFFFE08A), Color(0xFFFF9748), Color(0xFFFB7A45), Color(0xFFE95A46), //
+  Color(0xFFFFC278), Color(0xFFFFAD78), Color(0xFFFF8C7A), Color(0xFFEE6379), Color(0xFFFFC02E), Color(0xFFDB4668),
 ];
+
+const _board = Color(0xFF7F5461), _hole = Color(0xFF9A7376);
 
 class _T {
   _T(this.e, this.cell, this.pos);
@@ -34,22 +41,27 @@ class _T {
 }
 
 class Game2048 extends MiniGame {
-  late int n, target;
+  late int n;
   final _tiles = <_T>[];
   final _dying = <_T>[];
   late Grid g;
-  int _score = 0, _undos = 3, _moves = 0;
+  int _score = 0, _undos = 3, _top = 0;
   Offset? _from;
   List<(int, int)>? _saved;
   int _savedScore = 0;
 
   @override
-  Color get bg => const Color(0xFF8A5A44);
+  Color get bg => const Color(0xFFC87C6F);
+  @override
+  bool get darkBg => false;
+
+  /// Width of the strips between the cells.
+  double get _gap => g.cell * .1325;
 
   @override
   void start() {
-    n = spec.t < .16 ? 5 : 4;
-    target = spec.lerpInt(6, 11);
+    n = spec.diff.index == 0 ? 5 : 4;
+    _undos = const [5, 3, 2, 1][spec.diff.index];
     _spawn();
     _spawn();
   }
@@ -59,18 +71,25 @@ class Game2048 extends MiniGame {
     final free = [for (var i = 0; i < n * n; i++) if (!used.contains(i)) i];
     if (free.isEmpty) return;
     final i = free[rng.nextInt(free.length)];
-    // A head start keeps the late targets from dragging on.
-    final big = target >= 10 && _moves < 40 ? 2 : 0;
-    _tiles.add(_T((rng.nextDouble() < .88 ? 1 : 2) + big, i, Offset((i % n).toDouble(), (i ~/ n).toDouble())));
+    // More fours leave less room to plan.
+    final fours = const [.1, .1, .25, .4][spec.diff.index];
+    _tiles.add(_T(rng.nextDouble() < fours ? 2 : 1, i, Offset((i % n).toDouble(), (i ~/ n).toDouble())));
   }
 
   @override
-  void layout() => g = Grid.fit(size, n, n, pad: 24, maxCell: 100);
+  void layout() {
+    // The board nearly fills the width; its rim is as wide as the strips inside.
+    final cell = min(min(size.width - 19, size.height - 8) / (n + .1325), 150.0);
+    g = Grid.fit(size, n, n, pad: 0, maxCell: cell);
+  }
 
   int get _bestE => _tiles.map((t) => t.e).fold(0, max);
 
   @override
-  List<Chip2> chips() => [Chip2('Target', '${1 << target}', color: Pal.sun), Chip2('Score', '$_score'), Chip2('Best', '${max(host.best, _score)}')];
+  int get softScore => _score;
+
+  @override
+  List<Chip2> chips() => [Chip2('Score', '$_score', color: Pal.sun), Chip2('Best tile', '${1 << _bestE}')];
 
   @override
   void onDown(Offset p) => _from = p;
@@ -128,7 +147,6 @@ class Game2048 extends MiniGame {
     }
     _saved = before;
     _savedScore = oldScore;
-    _moves++;
     sfx(Sfx.slide);
     for (final t in [..._tiles]) {
       if (t.into == null) continue;
@@ -152,7 +170,7 @@ class Game2048 extends MiniGame {
         sfx(Sfx.merge(merged - 2));
         buzz(1);
       }
-      if (!_canMove) after(.7, () => lose('No room left'));
+      if (!_canMove) after(.7, () => lose('Biggest tile ${1 << _bestE}'));
       host.refresh();
     });
     host.submitBest(_score);
@@ -161,7 +179,15 @@ class Game2048 extends MiniGame {
   }
 
   void _check() {
-    if (_bestE >= target) after(.4, () => win(stars: _undos.clamp(1, 3), note: 'You made ${1 << target} in $_moves moves'));
+    // The first 128, 256, 512 … of a run is worth a cheer.
+    if (_bestE <= _top) return;
+    _top = _bestE;
+    if (_top < 7) return;
+    final t = _tiles.firstWhere((t) => t.e == _top), p = g.center(t.pos.dx, t.pos.dy);
+    fx.say('${1 << _top}!', Offset(p.dx.clamp(90, size.width - 90), p.dy), Colors.white, size: 40);
+    fx.burst(p, Pal.sun, n: 22, speed: 260, stars: true);
+    sfx(Sfx.combo);
+    buzz(2);
   }
 
   bool get _canMove {
@@ -211,32 +237,36 @@ class Game2048 extends MiniGame {
   void paint(Canvas c) {
     final cell = g.cell, k0 = appear(0);
     if (k0 <= 0) return;
-    at(c, g.rect.center, k0, () {
-      final r = g.rect.shift(-g.rect.center).inflate(9);
-      rr(c, r.translate(0, 5), 24, const Color(0xFF4E2F22));
-      rr(c, r, 24, const Color(0xFF6B4333));
-    });
+    at(c, g.rect.center, k0, () => rr(c, g.rect.shift(-g.rect.center).inflate(_gap / 2), 8, _board));
+    final w = cell - _gap;
     for (var i = 0; i < n * n; i++) {
       final k = appear(i + 2, step: .025);
-      if (k > 0) at(c, g.ofIndex(i).center, k, () => rr(c, Rect.fromCenter(center: Offset.zero, width: cell - 8, height: cell - 8), cell * .16, const Color(0xFF82574A)));
+      if (k > 0) at(c, g.ofIndex(i).center, k, () => rr(c, Rect.fromCenter(center: Offset.zero, width: w, height: w), w * .045, _hole));
     }
     if (time < .7) return;
     for (final t in [..._dying, ..._tiles]) {
       final s = t.pop < 0 ? 1 + .18 * sin((t.pop + 1) * pi) + .1 : backOut(t.pop);
-      at(c, g.center(t.pos.dx, t.pos.dy), s, () => _tile(c, cell - 8, t.e));
+      at(c, g.center(t.pos.dx, t.pos.dy), s, () => _tile(c, w, t.e));
     }
   }
 }
 
+/// A flat tile of width [w] around the origin.
 void _tile(Canvas c, double w, int e) {
-  tile(c, Rect.fromCenter(center: Offset.zero, width: w, height: w), w * .17, _cols[(e - 1) % 12], depth: .08, shine: e > 2);
+  rr(c, Rect.fromCenter(center: Offset.zero, width: w, height: w), w * .045, _cols[(e - 1) % 12]);
   final s = '${1 << e}';
-  text(c, s, Offset(0, -w * .03), w * const [.5, .48, .4, .32, .27][min(4, s.length - 1)], e < 4 || (e > 6 && e < 9) ? const Color(0xFF5A3A2B) : Colors.white);
+  text(c, s, Offset.zero, w * const [.58, .5, .4, .32, .27, .23][min(5, s.length - 1)], e < 4 ? const Color(0xFF444B54) : Colors.white);
 }
 
+/// The board itself, close up, on a card of its own color.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .4;
-  for (final (i, e) in [11, 6, 1, 9].indexed) {
-    at(c, Offset(s.width / 2 + (i % 2 - .5) * u, s.height / 2 + (i ~/ 2 - .5) * u), 1, () => _tile(c, u * .92, e));
+  final k = min(s.width, s.height * 1.15), u = k * .375, gap = u * .1325;
+  c.translate(s.width / 2 - k * .42, k * .15);
+  c.rotate(-.1);
+  // Exponents, 0 is an empty cell.
+  for (final (i, e) in const [11, 6, 0, 3, 2, 9, 5, 1, 1, 0, 8, 4, 0, 1, 2, 7].indexed) {
+    at(c, Offset((i % 4 + .5) * u, (i ~/ 4 + .5) * u), 1, () {
+      e == 0 ? rr(c, Rect.fromCenter(center: Offset.zero, width: u - gap, height: u - gap), u * .04, _hole) : _tile(c, u - gap, e);
+    });
   }
 }

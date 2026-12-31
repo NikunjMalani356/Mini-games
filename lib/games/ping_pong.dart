@@ -8,7 +8,7 @@ const pongDef = GameDef(
   id: 'pingpong',
   title: 'Ping Pong',
   color: Color(0xFFFFB02E),
-  card: Color(0xFFFFBE30),
+  card: Color(0xFFFFB31A),
   ink: Color(0xFF424953),
   goal: 'Win the rally against the bot',
   howTo: [
@@ -18,6 +18,8 @@ const pongDef = GameDef(
   ],
   create: PongGame.new,
   thumb: _thumb,
+  pops: true,
+  wide: true,
 );
 
 class PongGame extends MiniGame {
@@ -220,19 +222,51 @@ void _bat(Canvas c, Offset p, double r, Color col, {required bool up}) {
   if (!flatArt) c.drawOval(Rect.fromCenter(center: p + Offset(-r * .25, -r * .3), width: r * .8, height: r * .5), fill(alpha(Colors.white, .25)));
 }
 
+/// The bat hits the ball, close up over a corner of the table.
 void _thumb(Canvas c, Size s) {
-  final w = s.width;
+  final k = min(s.width, s.height * 1.15);
+  c.translate(s.width / 2, s.height / 2);
+  const ink = Pal.ink;
+  // The table runs out of the picture; its net crosses behind the ball.
   c.save();
-  c.translate(w * .5, s.height * .5);
-  c.rotate(.5);
-  final t = Rect.fromCenter(center: Offset.zero, width: w * .52, height: w * .84);
-  rr(c, t.inflate(5), 10, Pal.ink);
-  rr(c, t, 6, const Color(0xFF2E9E5B));
-  rrStroke(c, t.deflate(4), 4, Colors.white, 3);
-  c.drawLine(Offset(t.left - 6, 0), Offset(t.right + 6, 0), stroke(Colors.white, 4));
-  _bat(c, Offset(-w * .1, w * .38), w * .12, Pal.coral, up: true);
-  _bat(c, Offset(w * .12, -w * .38), w * .12, Pal.sky, up: false);
-  c.drawCircle(Offset(w * .03, w * .06), w * .05, fill(Pal.ink));
-  c.drawCircle(Offset(w * .03, w * .06), w * .037, fill(Colors.white));
+  if (!artBack) c.clipRect(Rect.zero);
+  c.translate(-k * .1, -k * .02);
+  c.rotate(-.32);
+  final t = Rect.fromLTRB(-s.width * 1.2, -k * .06, k * .62, k * 1.6);
+  rr(c, t.inflate(k * .035), k * .07, ink);
+  rr(c, t, k * .04, const Color(0xFF17A75B));
+  rrStroke(c, t.deflate(k * .045), k * .015, Colors.white, k * .028);
   c.restore();
+  // The way of the ball.
+  final b = Offset(k * .27, -k * .2);
+  for (var i = 0; artBack && i < 4; i++) {
+    c.drawCircle(b + Offset(k * .085 * (i + 1), -k * (.075 * (i + 1) - .012 * i * i)), k * (.07 - i * .013), fill(alpha(Colors.white, .5 - i * .11)));
+  }
+  if (!artFront) return;
+  // The bat: handle, wooden throat and red rubber.
+  c.save();
+  c.translate(-k * .12, k * .12);
+  c.rotate(.62);
+  final r = k * .3;
+  final grip = Rect.fromLTRB(-r * .23, r * .7, r * .23, r * (artSplit ? 1.5 : 2.1));
+  rr(c, grip.inflate(k * .022), k * .05, ink);
+  rr(c, grip, k * .035, const Color(0xFFE9A35B));
+  rr(c, Rect.fromLTRB(-r * .08, r * .9, r * .08, r * (artSplit ? 1.4 : 2)), k * .02, const Color(0xFFC97C38));
+  final face = Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2.08);
+  c.drawOval(face.inflate(k * .022), fill(ink));
+  c.drawOval(face, fill(const Color(0xFFFF4B4B)));
+  c.save();
+  c.clipPath(Path()..addOval(face));
+  c.drawRect(Rect.fromLTRB(-r * 1.1, r * .62, r * 1.1, r * 1.2), fill(const Color(0xFFE9A35B)));
+  c.drawLine(Offset(-r * 1.1, r * .62), Offset(r * 1.1, r * .62), stroke(ink, k * .022));
+  c.restore();
+  c.drawArc(face.deflate(r * .2), pi * 1.06, pi * .36, false, stroke(const Color(0xFFFF9A94), r * .13));
+  c.restore();
+  // The ball, with the marks of the hit.
+  for (final a in const [-1.75, -2.45, .75]) {
+    final d = Offset(cos(a), sin(a));
+    c.drawLine(b + d * k * .135, b + d * k * .19, stroke(Colors.white, k * .026));
+  }
+  c.drawCircle(b, k * .1, fill(ink));
+  c.drawCircle(b, k * .08, fill(Colors.white));
 }

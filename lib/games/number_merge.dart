@@ -6,23 +6,27 @@ import '../core/game.dart';
 
 const mergeDef = GameDef(
   id: 'merge',
-  title: 'Number Merge',
+  title: 'Number Connect',
   color: Color(0xFFEF7D3A),
-  card: Color(0xFF335873),
+  card: Color(0xFF315973),
   ink: Color(0xFFFFBE30),
-  goal: 'Link numbers and grow a giant one',
+  goal: 'Link numbers and beat your best score',
   howTo: [
     'Start on two equal neighbors and drag. Diagonals count too.',
     'After the first two, go on with the same number or the next double.',
-    'The chain melts into one bigger number. Reach the target before your moves run out.',
+    'The chain melts into one bigger number, and its value is added to your score.',
+    'The game goes on until nothing can be linked any more.',
   ],
   create: MergeGame.new,
   thumb: _thumb,
+  wide: true,
+  endless: true,
+  pointsPerCoin: 200,
 );
 
 Color _tone(int e) => const [
-      Color(0xFFFF7B7B), Color(0xFFB07BFF), Color(0xFFFFC53D), Color(0xFF6FD06A), Color(0xFF57BBFF), Color(0xFFFF9F5A), //
-      Color(0xFF5C7CFA), Color(0xFFFF6FB1), Color(0xFF20C2A8), Color(0xFFE8590C), Color(0xFF7950F2), Color(0xFFD6336C),
+      Color(0xFFFF7878), Color(0xFFA977F4), Color(0xFFFFC702), Color(0xFF82CB64), Color(0xFF63C6FF), Color(0xFFFFB279), //
+      Color(0xFF578CDC), Color(0xFFFF8FC4), Color(0xFF45CFB6), Color(0xFFFF9145), Color(0xFFCF7BE6), Color(0xFFE86A86),
     ][(e - 1) % 12];
 
 String _num(int e) => e < 14 ? '${1 << e}' : '${(1 << e) ~/ 1024}K';
@@ -35,51 +39,31 @@ class _C {
 }
 
 class MergeGame extends MiniGame {
-  static const cols = 5, rows = 7;
+  static const cols = 5;
+  int rows = 7;
   late List<_C?> _b;
   late Grid g;
-  late int target;
-  int _moves = 0, _limit = 0, _best = 0;
+  int _score = 0, _moves = 0, _best = 0, _undos = 3, _savedScore = 0;
+  bool _rescue = true;
   final _chain = <int>[];
   List<int>? _saved;
   bool _busy = false;
-  Offset _finger = Offset.zero;
 
   @override
-  Color get bg => const Color(0xFF34435E);
+  Color get bg => const Color(0xFF315973);
 
   @override
   void start() {
-    target = spec.lerpInt(6, 11);
-    _b = [for (var i = 0; i < cols * rows; i++) _C(_fresh(rng))];
+    rows = spec.diff.index < 2 ? 7 : 6;
+    _b = [for (var i = 0; i < cols * rows; i++) _C(_fresh())];
     _best = _b.map((c) => c!.e).reduce(max);
-    // A simple player shows how many moves the target needs.
-    var need = 0;
-    for (var run = 0; run < 3; run++) need = max(need, _bot(Random(spec.seed + run)));
-    _limit = max(6, (need * (1.75 - spec.t * .55)).ceil() + 2);
+    if (_bestChain([for (final c in _b) c!.e]).isEmpty) start();
   }
 
-  int _fresh(Random r) => 1 + [0, 0, 0, 1, 1, 2, 2, 3][r.nextInt(8)];
-
-  int _bot(Random r) {
-    final s = [for (final c in _b) c!.e];
-    for (var m = 1; m < 90; m++) {
-      final ch = _bestChain(s);
-      if (ch.isEmpty) return m;
-      final e = _result(ch.map((i) => s[i]));
-      _settle(s, ch, e, r);
-      if (e >= target) return m;
-    }
-    return 90;
-  }
-
-  void _settle(List<int> s, List<int> ch, int e, Random r) {
-    for (final i in ch) s[i] = 0;
-    s[ch.last] = e;
-    for (var c = 0; c < cols; c++) {
-      final col = [for (var y = rows - 1; y >= 0; y--) if (s[y * cols + c] != 0) s[y * cols + c]];
-      for (var y = rows - 1, k = 0; y >= 0; y--, k++) s[y * cols + c] = k < col.length ? col[k] : _fresh(r);
-    }
+  /// New numbers. With time bigger ones turn up as well, so links get rare.
+  int _fresh() {
+    final d = spec.diff.index, kinds = const [5, 6, 6, 7][d] + _moves / const [45, 30, 28, 20][d];
+    return 1 + (min(16, kinds) * pow(rng.nextDouble(), 1.35)).floor();
   }
 
   static int _result(Iterable<int> es) {
@@ -89,7 +73,7 @@ class MergeGame extends MiniGame {
     return r;
   }
 
-  static Iterable<int> _near(int i) sync* {
+  Iterable<int> _near(int i) sync* {
     for (var dy = -1; dy <= 1; dy++) {
       for (var dx = -1; dx <= 1; dx++) {
         final x = i % cols + dx, y = i ~/ cols + dy;
@@ -98,7 +82,7 @@ class MergeGame extends MiniGame {
     }
   }
 
-  static List<int> _bestChain(List<int> s) {
+  List<int> _bestChain(List<int> s) {
     var best = <int>[], sum = 0, nodes = 0;
     void go(List<int> ch, int t) {
       if (++nodes > 9000) return;
@@ -121,14 +105,13 @@ class MergeGame extends MiniGame {
   }
 
   @override
-  void layout() => g = Grid.fit(size, cols, rows, pad: 16, maxCell: 82);
+  void layout() => g = Grid.fit(size, cols, rows, pad: 10, maxCell: 96);
 
   @override
-  List<Chip2> chips() => [
-        Chip2('Target', _num(target), color: Pal.sun),
-        Chip2('Best tile', _num(_best)),
-        Chip2('Moves left', '${_limit - _moves}', color: _limit - _moves < 5 ? Pal.coral : null),
-      ];
+  int get softScore => _score;
+
+  @override
+  List<Chip2> chips() => [Chip2('Score', '$_score', color: Pal.sun), Chip2('Best tile', _num(_best))];
 
   bool _ok(int i) {
     if (_chain.isEmpty) return true;
@@ -140,7 +123,6 @@ class MergeGame extends MiniGame {
   @override
   void onDown(Offset p) {
     final i = g.hit(p);
-    _finger = p;
     if (i < 0 || _busy) return;
     _chain.add(i);
     sfx(Sfx.merge0);
@@ -149,7 +131,6 @@ class MergeGame extends MiniGame {
 
   @override
   void onMove(Offset p) {
-    _finger = p;
     final i = g.hit(p);
     if (i < 0 || _chain.isEmpty || (g.ofIndex(i).center - p).distance > g.cell * .42) return;
     if (_chain.length > 1 && i == _chain[_chain.length - 2]) {
@@ -173,6 +154,7 @@ class MergeGame extends MiniGame {
   void _merge(List<int> ch) {
     _busy = true;
     _saved = [for (final c in _b) c!.e];
+    _savedScore = _score;
     final e = _result(ch.map((i) => _b[i]!.e)), last = ch.last, p = g.ofIndex(last).center;
     for (final i in ch) {
       if (i != last) fx.burst(g.ofIndex(i).center, _tone(_b[i]!.e), n: 6, speed: 120);
@@ -182,9 +164,14 @@ class MergeGame extends MiniGame {
       ..e = e
       ..pop = 0;
     _moves++;
+    _score += 1 << e;
+    host.submitBest(_score);
+    final record = e > _best && e > 6;
     _best = max(_best, e);
     fx.burst(p, _tone(e), n: 12, stars: ch.length > 4);
-    if (ch.length > 4) fx.say(ch.length > 6 ? 'Wow!' : 'Great!', p - Offset(0, g.cell * .6), Colors.white);
+    final over = Offset(p.dx.clamp(90, size.width - 90), p.dy - g.cell * .6);
+    fx.say(record ? '${_num(e)}!' : '+${1 << e}', over, record ? Pal.sun : Colors.white, size: record ? 40 : 26);
+    if (record) fx.burst(p, Pal.sun, n: 20, speed: 260, stars: true);
     sfx(ch.length > 4 ? Sfx.combo : Sfx.clear);
     buzz(1);
     after(.16, () {
@@ -201,23 +188,31 @@ class MergeGame extends MiniGame {
           w--;
         }
         for (var y = w, k = 1; y >= 0; y--, k++) {
-          _b[y * cols + c] = _C(_fresh(rng))..off = Offset(0, -(w + 1.6) * g.cell - k * 4);
+          _b[y * cols + c] = _C(_fresh())..off = Offset(0, -(w + 1.6) * g.cell - k * 4);
         }
       }
       _busy = false;
       sfx(Sfx.place, volume: .6);
-      if (_best >= target) {
-        after(.35, () => win(stars: _limit - _moves > _limit * .3 ? 3 : (_limit - _moves > _limit * .12 ? 2 : 1), note: 'You made ${_num(_best)}'));
-      } else if (_moves >= _limit) {
-        after(.5, () => lose('No moves left'));
-      } else if (_bestChain([for (final c in _b) c!.e]).isEmpty) {
-        final es = [for (final c in _b) c!.e]..shuffle(rng);
-        for (final (i, x) in _b.indexed) x!..e = es[i]..pop = 0;
-        host.toast('No links left, shuffled');
-      }
+      if (_bestChain([for (final c in _b) c!.e]).isEmpty) _stuck();
       refresh();
     });
     refresh();
+  }
+
+  /// Nothing can be linked: the board is mixed once, the next time it is over.
+  void _stuck() {
+    final es = [for (final c in _b) c!.e];
+    for (var i = 0; i < 60 && _rescue; i++) {
+      es.shuffle(rng);
+      if (_bestChain(es).isEmpty) continue;
+      _rescue = false;
+      _saved = null;
+      for (final (k, x) in _b.indexed) x!..e = es[k]..pop = 0;
+      sfx(Sfx.whoosh);
+      host.toast('No links left. One free shuffle!');
+      return;
+    }
+    after(.5, () => lose('Biggest number ${_num(_best)}'));
   }
 
   @override
@@ -232,15 +227,17 @@ class MergeGame extends MiniGame {
   @override
   List<Tool> tools() => [
         Tool(Icons.undo_rounded, 'Undo', () {
-          if (_saved == null || _busy || !ready) return;
+          if (_saved == null || _busy || !ready || _undos == 0) return;
           for (final (i, x) in _b.indexed) x!..e = _saved![i]..pop = 0;
           _saved = null;
           _moves--;
+          _score = _savedScore;
+          _undos--;
           _best = _b.map((c) => c!.e).reduce(max);
           sfx(Sfx.undo);
           refresh();
           wake();
-        }, enabled: _saved != null),
+        }, badge: '$_undos', enabled: _saved != null && _undos > 0),
         hintTool(),
       ];
 
@@ -256,46 +253,68 @@ class MergeGame extends MiniGame {
   @override
   void paint(Canvas c) {
     final cell = g.cell;
-    rr(c, g.rect.inflate(8), 22, alpha(const Color(0xFF253149), clamp01(time * 3)));
     c.save();
     c.clipRRect(RRect.fromRectAndRadius(g.rect.inflate(8), const Radius.circular(22)));
+    _links(c, [for (final i in _chain) g.ofIndex(i).center], cell);
     for (final (i, t) in _b.indexed) {
       if (t == null) continue;
       final e = time > 3 ? 1.0 : easeOut((time - .1 - (i % cols) * .05 - (rows - i ~/ cols) * .03) / .45);
       if (e <= 0) continue;
       final p = g.ofIndex(i).center + t.off - Offset(0, (1 - e) * size.height * .8);
       final on = _chain.contains(i);
-      at(c, p, (on ? 1.07 : 1) * (t.pop < 1 ? .7 + .3 * backOut(t.pop) : 1), () {
-        final r = Rect.fromCenter(center: Offset.zero, width: cell - 7, height: cell - 7);
-        tile(c, r, cell * .2, _tone(t.e), depth: .1);
-        if (on) rrStroke(c, r.deflate(1.5), cell * .19, Colors.white, 4);
-        final s = _num(t.e);
-        text(c, s, Offset(0, -cell * .03), cell * (s.length > 3 ? .3 : .42), Colors.white);
+      at(c, p, (on ? _picked : 1) * (t.pop < 1 ? .7 + .3 * backOut(t.pop) : 1), () {
+        _box(c, cell * .917, t.e, on: on);
+        _label(c, cell * .917, t.e);
       });
     }
     c.restore();
-    if (_chain.isNotEmpty) {
-      final path = Path()..moveTo(g.ofIndex(_chain.first).center.dx, g.ofIndex(_chain.first).center.dy);
-      for (final i in _chain.skip(1)) path.lineTo(g.ofIndex(i).center.dx, g.ofIndex(i).center.dy);
-      path.lineTo(_finger.dx, _finger.dy);
-      c.drawPath(path, stroke(alpha(Colors.white, .5), cell * .1));
-      if (_chain.length > 1) {
-        final e = _result(_chain.map((i) => _b[i]!.e));
-        final p = Offset(g.ofIndex(_chain.last).center.dx.clamp(50, size.width - 50), max(30, g.ofIndex(_chain.last).center.dy - cell * 1.05));
-        rr(c, Rect.fromCenter(center: p, width: 78, height: 42), 21, Colors.white);
-        text(c, _num(e), p, 24, shade(_tone(e), -.15));
-      }
-    }
   }
 }
 
+/// A tile in the chain is a little smaller, so that the links beside it show.
+const _picked = .94;
+
+/// The links of a chain. They lie under the tiles and only show between them,
+/// from side to side, so nothing covers a number.
+void _links(Canvas c, List<Offset> way, double cell) {
+  if (way.length < 2) return;
+  c.drawPath(Path()..addPolygon(way, false), stroke(Colors.white, cell * .3)..strokeJoin = StrokeJoin.round);
+}
+
+/// A tile of width [w] around the origin: a flat face over a lip at the bottom.
+void _box(Canvas c, double w, int e, {bool on = false}) {
+  final r = Rect.fromCenter(center: Offset.zero, width: w, height: w), col = _tone(e), round = w * .1;
+  rr(c, r, round, Color.lerp(col, Colors.black, .085)!);
+  c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(r.left, r.top, r.right, r.bottom - w * .07), Radius.circular(round)), fill(col));
+  if (on) rrStroke(c, r.deflate(w * .02), round, Colors.white, w * .06);
+}
+
+void _label(Canvas c, double w, int e) {
+  final s = _num(e), was = boldArt;
+  boldArt = true; // The thickest digits, in the game as well.
+  text(c, s, Offset(0, -w * .03), w * const [.58, .55, .43, .33, .27][min(4, s.length - 1)], const Color(0xFF434A54));
+  boldArt = was;
+}
+
+/// The board itself, close up, with a chain that is being drawn.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .28;
-  const v = [1, 1, 3, 4, 2, 2, 5, 6, 3];
-  Offset p(int i) => Offset(s.width / 2 + (i % 3 - 1) * u, s.height / 2 + (i ~/ 3 - 1) * u);
-  for (var i = 0; i < 9; i++) {
-    tile(c, Rect.fromCenter(center: p(i), width: u * .92, height: u * .92), u * .2, _tone(v[i]), depth: .1);
-    text(c, _num(v[i]), p(i), u * .42, Colors.white);
+  final k = min(s.width, s.height * 1.15), u = k * .29;
+  c.translate(s.width / 2 - k * .44, k * .17);
+  c.rotate(-.1);
+  final cols = max(4, ((s.width / 2 + k * .44) / u).ceil() + 1);
+  const v = [
+    [1, 1, 5, 7, 3, 1, 4], [6, 3, 2, 4, 6, 2, 5], [4, 7, 3, 1, 5, 7, 3], [2, 5, 6, 2, 4, 1, 6], //
+  ];
+  const chain = [(0, 0), (1, 0), (2, 1), (2, 2)];
+  Offset p(int x, int y) => Offset((x + .5) * u, (y + .5) * u);
+  _links(c, [for (final (x, y) in chain) p(x, y)], u);
+  for (var y = 0; y < 4; y++) {
+    for (var x = 0; x < cols; x++) {
+      final e = v[y][x % 7], on = chain.contains((x, y));
+      at(c, p(x, y), on ? _picked : 1, () {
+        _box(c, u * .917, e, on: on);
+        _label(c, u * .917, e);
+      });
+    }
   }
-  c.drawPath(Path()..addPolygon([p(0), p(1), p(5), p(4)], false), stroke(alpha(Colors.white, .6), u * .12));
 }

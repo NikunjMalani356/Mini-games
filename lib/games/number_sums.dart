@@ -9,8 +9,8 @@ const sumsDef = GameDef(
   id: 'sums',
   title: 'Number Sums',
   color: Color(0xFF12B5A6),
-  card: Color(0xFFE2F1F4),
-  ink: Color(0xFF9C5479),
+  card: Color(0xFF1FB2FF),
+  ink: Color(0xFFFFFFFF),
   goal: 'Erase numbers until every sum is right',
   howTo: [
     'The blue number beside a line is the sum its numbers must reach.',
@@ -19,6 +19,7 @@ const sumsDef = GameDef(
   ],
   create: SumsGame.new,
   thumb: _thumb,
+  wide: true,
 );
 
 class SumsGame extends MiniGame {
@@ -152,10 +153,8 @@ class SumsGame extends MiniGame {
       final target = row ? z.rowSum(l) : z.colSum(l - n), done = _doneAt[l] != null;
       final bump = done ? max(0.0, 1 - (time - _doneAt[l]!) * 3) * .2 : 0.0;
       at(c, p, k + bump, () {
-        tile(c, Rect.fromCenter(center: Offset.zero, width: cell * .86, height: cell * .86), cell * .2,
-            done ? Pal.mint : const Color(0xFF7CC9E8), depth: .07, shine: false);
-        text(c, '$target', Offset(0, -cell * (done ? .03 : .1)), cell * .36, done ? Colors.white : ink);
-        if (!done) text(c, '${_now(l)}', Offset(0, cell * .22), cell * .19, alpha(ink, .6));
+        _sum(c, cell, '$target', done, small: !done);
+        if (!done) text(c, '${_now(l)}', Offset(0, cell * .23), cell * .19, alpha(ink, .6));
       });
     }
     rr(c, g.rect.inflate(4), cell * .22, alpha(const Color(0xFFB4E2DB), clamp01(time * 3)));
@@ -180,24 +179,34 @@ class SumsGame extends MiniGame {
   }
 }
 
+/// The flat box beside a line with the sum it must reach.
+void _sum(Canvas c, double cell, String target, bool done, {bool small = false}) {
+  rr(c, Rect.fromCenter(center: Offset.zero, width: cell * .86, height: cell * .86), cell * .2, done ? Pal.mint : const Color(0xFF8ACDEB));
+  text(c, target, Offset(0, small ? -cell * .08 : 0), cell * (small ? .36 : .42), done ? Colors.white : const Color(0xFF17363A));
+}
+
+/// A real little puzzle, close up. The first row is solved.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .185, o = Offset(s.width / 2 - u, s.height / 2 - u * 1.02);
-  const v = [6, 1, 9, 2, 8, 4, 7, 3, 5];
-  for (var i = 0; i < 9; i++) {
-    final p = o + Offset((i % 3 + .5) * u, (i ~/ 3 + .5) * u);
-    final gone = [1, 3, 8].contains(i);
-    rr(c, Rect.fromCenter(center: p, width: u - 3, height: u - 3), u * .18, gone ? alpha(Colors.white, .35) : Colors.white);
-    if (!gone) text(c, '${v[i]}', p, u * .6, const Color(0xFF17363A));
-    if (i == 4 || i == 6) c.drawCircle(p, u * .38, stroke(Pal.coral, u * .07));
+  const v = [6, 8, 3, 5, 5, 4, 2, 8, 7, 1, 9, 4, 3, 6, 2, 7], n = 4;
+  const keep = [1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1], erased = [1, 8];
+  const ink = Color(0xFF0B2E6B), deep = Color(0xFF0B55C4), green = Color(0xFF12C46A);
+  final k = min(s.width, s.height * 1.15), u = k * .255;
+  int sum(int from, int step) => [for (var j = 0; j < n; j++) from + j * step].fold(0, (a, i) => a + v[i] * keep[i]);
+  c.translate(s.width / 2 - k * .22, k * .335);
+  c.rotate(-.1);
+  for (var i = 0; i < n; i++) {
+    for (final (p, v, done) in [(Offset(-u * .54, (i + .5) * u), sum(i * n, 1), i == 0), (Offset((i + .5) * u, -u * .54), sum(i, n), false)]) {
+      rr(c, Rect.fromCenter(center: p, width: u * .88, height: u * .88), u * .2, done ? green : deep);
+      text(c, '$v', p, u * .44, Colors.white);
+    }
   }
-  for (final (i, t) in ['15', '12', '10'].indexed) {
-    final p = o + Offset(-u * .5, (i + .5) * u);
-    rr(c, Rect.fromCenter(center: p, width: u * .8, height: u * .8), u * .2, const Color(0xFFB8DDEF));
-    text(c, t, p, u * .4, Pal.slate);
-  }
-  for (final (i, t) in ['13', '11', '13'].indexed) {
-    final p = o + Offset((i + .5) * u, -u * .5);
-    rr(c, Rect.fromCenter(center: p, width: u * .8, height: u * .8), u * .2, const Color(0xFFB8DDEF));
-    text(c, t, p, u * .4, Pal.slate);
+  rr(c, Rect.fromLTWH(0, 0, u * n, u * n).inflate(u * .05), u * .2, deep);
+  for (var i = 0; i < n * n; i++) {
+    at(c, Offset((i % n + .5) * u, (i ~/ n + .5) * u), 1, () {
+      final gone = erased.contains(i);
+      rr(c, Rect.fromCenter(center: Offset.zero, width: u * .94, height: u * .94), u * .16, gone ? const Color(0xFF8CCBFF) : Colors.white);
+      if (!gone) text(c, '${v[i]}', Offset.zero, u * .54, ink);
+      if (i < n && !gone) c.drawCircle(Offset.zero, u * .37, stroke(green, u * .065));
+    });
   }
 }

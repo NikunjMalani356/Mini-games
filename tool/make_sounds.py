@@ -17,6 +17,10 @@ def bell(f, dur=.6, d=.22, bright=.35):
 def marimba(f, dur=.5):
     t = T(dur)
     return (np.sin(2*np.pi*f*t)*np.exp(-t/.16) + .3*np.sin(2*np.pi*f*3.93*t)*np.exp(-t/.035)) * np.minimum(t/.002, 1)
+def bubble(f0, f1, dur):
+    """A round, soft drop: the tone climbs quickly and fades, with a warm octave below."""
+    t = T(dur); f = f0 + (f1 - f0) * (1 - np.exp(-t / .018)); p = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(p) + .35*np.sin(p / 2) + .1*np.sin(2 * p)*np.exp(-t/.012)) * env(t, .003, dur * .24)
 def noise(dur): return rng.uniform(-1, 1, int(SR * dur))
 def lp(x, fc):
     fc = np.broadcast_to(fc, x.shape); a = 1 - np.exp(-2*np.pi*fc/SR); y = np.empty_like(x); s = 0.0
@@ -35,12 +39,12 @@ def save(name, x, peak=.8, sr=SR):
 def note(n): return 440 * 2 ** ((n - 69) / 12)
 
 os.makedirs(OUT, exist_ok=True)
-t, s = sweep(900, 520, .07); save('tap', s*env(t,.002,.02), .45)
+save('tap', bubble(430, 760, .11), .5)
 t, s = sweep(420, 900, .11); save('pop', s*env(t,.003,.035), .6)
 t, s = sweep(300, 150, .13); save('place', s*env(t,.002,.04) + .25*lp(noise(.13), 1800)*env(t,.001,.012), .7)
 t = T(.16); save('slide', lp(noise(.16), 900 + 2600*t/.16)*np.sin(np.pi*t/.16)**1.5, .4)
 t = T(.26); w = np.sign(np.sin(2*np.pi*150*t))*.3 + np.sin(2*np.pi*150*t) + np.sin(2*np.pi*142*t); save('wrong', lp(w, 900.)*env(t,.004,.09), .55)
-save('select', bell(note(79), .25, .06), .45)
+save('select', mix((0, bubble(430, 760, .11)), (.055, bubble(640, 1080, .15)*.8)), .5)
 t = T(.32); save('whoosh', lp(noise(.32), 300 + 3500*np.sin(np.pi*t/.32)**2)*np.sin(np.pi*t/.32)**2, .5)
 t = T(.09); save('flip', lp(noise(.09), 5000.)*env(t,.002,.018) + .5*sweep(700,350,.09)[1]*env(t,.002,.02), .5)
 t, s = sweep(260, 110, .16); save('bounce', s*env(t,.002,.05), .7)

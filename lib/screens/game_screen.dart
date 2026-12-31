@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import '../core/audio.dart';
+import '../core/cloud.dart';
 import '../core/draw.dart';
 import '../core/fx.dart';
 import '../core/game.dart';
@@ -66,7 +67,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   Duration _last = Duration.zero;
   _Result? _result;
   String? _toast;
-  bool _swapped = true, _paused = false;
+  bool _swapped = true, _paused = false, _busy = false, _doubled = false;
+  DateTime _began = DateTime.now();
 
   GameDef get def => liveDef(widget.def);
   Color get _onBg => game.darkBg ? Colors.white : Pal.slate;
@@ -85,7 +87,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     _wipe.addListener(_onWipe);
     _load();
     _wipe.value = .3;
-    _announce();
+    _announce(quiet: true);
     _swapped = false;
     _wipe.forward();
   }
@@ -129,16 +131,31 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     _oldBest = best;
     _hints = 3;
     _result = null;
+    _doubled = false;
+    _began = DateTime.now();
     _run++;
     _pointer = -1;
     fx.clear();
     game.start();
     widget.onGame?.call(game);
+    Cloud.log.levelStart(_level, mode: def.id, difficulty: widget.diff.name);
   }
 
-  void _announce() {
+  void _logEnd({required bool won, int stars = 0}) {
+    Cloud.roundFinished();
+    final seconds = DateTime.now().difference(_began).inSeconds;
+    if (won) {
+      Cloud.log.levelComplete(_level, mode: def.id, difficulty: widget.diff.name, stars: stars, moves: 0, seconds: seconds);
+    } else {
+      Cloud.log.levelFail(_level, mode: def.id, difficulty: widget.diff.name, seconds: seconds);
+    }
+  }
+
+  /// Names the next level with a sound. Coming from the mode list it is [quiet]:
+  /// only a hard level makes itself heard.
+  void _announce({bool quiet = false}) {
     final hard = !widget.twoPlayers && (spec.kind == LevelKind.hard || spec.kind == LevelKind.superHard);
-    Sound.play(hard ? Sfx.hard : Sfx.whoosh);
+    if (hard || !quiet) Sound.play(hard ? Sfx.hard : Sfx.whoosh);
   }
 
   void _onWipe() {
@@ -166,6 +183,19 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     _wipe.forward();
   }
 
+  /// The big button of the result: the next round, after an ad if one is due.
+  /// Trying a lost level again never shows one.
+  Future<void> _onward(bool good) async {
+    if (_busy) return;
+    if (good || def.endless) {
+      _busy = true;
+      await Cloud.betweenRounds();
+      _busy = false;
+      if (!mounted) return;
+    }
+    good ? _next() : _restart();
+  }
+
   void _next() {
     _fails = 0;
     _wipe.value = 0;
@@ -182,12 +212,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   /// An endless run is over: the score is the result.
   void _finishEndless(String? note) {
     final run = _run, score = game.softScore ?? 0, record = score > _oldBest;
+    _logEnd(won: false);
     wake(4);
     submitBest(score);
     fx.shake(12);
     Sound.play(Sfx.lose);
     Sound.buzz(2);
-    final coins = score ~/ 4;
+    final coins = min(500, score ~/ def.pointsPerCoin);
     Store.coins += coins;
     refresh();
     Future.delayed(const Duration(milliseconds: 1000), () {
@@ -205,6 +236,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   void finish(bool won, {int stars = 3, String? note}) {
     if (def.endless) return _finishEndless(note);
     final run = _run;
+    _logEnd(won: won, stars: stars);
     wake(4);
     if (won) {
       fx.confetti(MediaQuery.sizeOf(context));
@@ -247,6 +279,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     if (game.over) return;
     game.over = true;
     final run = _run;
+    _logEnd(won: false);
     Sound.play(Sfx.undo);
     refresh();
     Future.delayed(const Duration(milliseconds: 900), () {
@@ -271,6 +304,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
       setState(() => _hints--);
       return true;
     }
+    if (Cloud.hasVideo) {
+      _moreHints();
+      return false;
+    }
     if (Store.coins >= hintPrice) {
       Store.coins -= hintPrice;
       setState(() => _hints++);
@@ -281,6 +318,62 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     toast('You need $hintPrice coins for a hint');
     Sound.play(Sfx.wrong);
     return false;
+  }
+
+  /// Out of hints: a video or coins.
+  Future<void> _moreHints() async {
+    if (_busy) return;
+    _busy = _paused = true;
+    final rich = Store.coins >= hintPrice;
+    final pick = await popSheet<String>(
+        context,
+        (c) => Sheet(children: [
+              const Icon(Icons.lightbulb_rounded, size: 54, color: Pal.sun),
+              const SizedBox(height: 8),
+              const Label('Need a hint?', size: 24, heavy: true),
+              const SizedBox(height: 18),
+              _wide(Pal.go, Icons.play_circle_fill_rounded, 'WATCH A VIDEO', () => Navigator.of(c).pop('video')),
+              const SizedBox(height: 10),
+              _wide(rich ? Pal.plum : const Color(0xFFB9BEC8), null, 'USE $hintPrice COINS', rich ? () => Navigator.of(c).pop('coins') : null),
+              const SizedBox(height: 6),
+              TextButton(onPressed: () => Navigator.of(c).pop(), child: Label('Not now', size: 15, color: alpha(Pal.slate, .6))),
+            ]));
+    final video = pick == 'video';
+    final got = video ? await Cloud.watch('hint') : pick == 'coins';
+    if (!mounted) return;
+    _busy = _paused = false;
+    _last = Duration.zero;
+    wake(1);
+    if (!got) return video ? toast('No reward this time') : null;
+    if (!video) Store.coins -= hintPrice;
+    Cloud.log.boosterUsed('hint', level: _level, paidWith: video ? 'ad' : 'coins');
+    Sound.play(Sfx.coin);
+    setState(() => _hints++);
+    toast('+1 hint');
+  }
+
+  Widget _wide(Color color, IconData? icon, String s, VoidCallback? f) => SizedBox(
+        width: double.infinity,
+        child: PressButton(
+          color: color,
+          onTap: f,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (icon != null) ...[Icon(icon, color: Colors.white, size: 24), const SizedBox(width: 8)],
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Label(s, size: 17, heavy: true, color: Colors.white))),
+          ]),
+        ),
+      );
+
+  /// A video doubles the coins of the round once.
+  Future<void> _double(_Result r) async {
+    if (_busy || _doubled) return;
+    _busy = true;
+    final got = await Cloud.watch('double_coins');
+    _busy = false;
+    if (!mounted || !got) return;
+    Store.coins += r.coins;
+    Sound.play(Sfx.coin);
+    setState(() => _doubled = true);
   }
 
   @override
@@ -354,6 +447,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   // ---- Input ----
 
   void _down(PointerDownEvent e) {
+    if (game.multiTouch) return _paused ? null : game.onFinger(e.pointer, e.localPosition);
     if (_pointer != -1 || !game.ready || _paused) return;
     _pointer = e.pointer;
     wake(1);
@@ -361,12 +455,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   }
 
   void _move(PointerMoveEvent e) {
+    if (game.multiTouch) return game.onFinger(e.pointer, e.localPosition);
     if (e.pointer != _pointer) return;
     wake(1);
     if (!game.over) game.onMove(e.localPosition);
   }
 
   void _up(PointerEvent e) {
+    if (game.multiTouch) return game.onFinger(e.pointer, null);
     if (e.pointer != _pointer) return;
     _pointer = -1;
     wake(1);
@@ -448,6 +544,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                 ])
               else
                 _tools(),
+              // Full screen games keep the whole screen.
+              if (!game.fullScreen) AdBar(color: game.bg),
             ]),
           ),
           Positioned.fill(
@@ -789,7 +887,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                   ),
                 Label(r.title, size: 27, heavy: true),
                 if (r.score != null) ...[
-                  Label('${(r.score! * easeOut((t - .15) / .5)).round()}', size: 64, heavy: true, color: Pal.plum),
+                  FittedBox(fit: BoxFit.scaleDown, child: Label('${(r.score! * easeOut((t - .15) / .5)).round()}', size: 64, heavy: true, color: Pal.plum)),
                   if (r.score! <= _oldBest) Label('Best $_oldBest', size: 17, color: Pal.slate),
                   const SizedBox(height: 4),
                 ],
@@ -809,7 +907,26 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const CoinIcon(size: 26),
                     const SizedBox(width: 7),
-                    Label('+${(r.coins * easeOut((t - .55) / .4)).round()}', size: 22, color: const Color(0xFFC77F08)),
+                    Label('+${(r.coins * (_doubled ? 2 : 1) * easeOut((t - .55) / .4)).round()}', size: 22, color: const Color(0xFFC77F08)),
+                    ListenableBuilder(
+                      listenable: Cloud.videoChanged,
+                      builder: (_, __) => _doubled || !Cloud.hasVideo
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(left: 14),
+                              child: PressButton(
+                                color: Pal.amber,
+                                radius: 14,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                onTap: t < .6 ? null : () => _double(r),
+                                child: const Row(children: [
+                                  Icon(Icons.play_circle_fill_rounded, size: 20, color: Colors.white),
+                                  SizedBox(width: 5),
+                                  Label('x2', size: 16, heavy: true, color: Colors.white),
+                                ]),
+                              ),
+                            ),
+                    ),
                   ]),
                 ],
                 if (r.won && !widget.twoPlayers) ...[const SizedBox(height: 14), WaveStrip(from: _level + 1, color: Pal.plum)],
@@ -818,7 +935,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
                   width: double.infinity,
                   child: PressButton(
                     color: good ? Pal.go : Pal.plum,
-                    onTap: t < .3 ? null : (good ? _next : _restart),
+                    onTap: t < .3 ? null : () => _onward(good),
                     child: Label(
                         widget.twoPlayers
                             ? 'NEXT ROUND'

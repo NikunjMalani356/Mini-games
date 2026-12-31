@@ -9,8 +9,8 @@ const arrowsDef = GameDef(
   id: 'arrows',
   title: 'Arrow Escape',
   color: Color(0xFF14A5C4),
-  card: Color(0xFFC7EDF6),
-  ink: Color(0xFF00A2C8),
+  card: Color(0xFF14B8E6),
+  ink: Color(0xFFFFFFFF),
   goal: 'Send every arrow off the board',
   howTo: [
     'Tap an arrow to send it out in the direction it points.',
@@ -19,6 +19,8 @@ const arrowsDef = GameDef(
   ],
   create: ArrowsGame.new,
   thumb: _thumb,
+  pops: true,
+  wide: true,
 );
 
 class _Run {
@@ -197,22 +199,40 @@ class ArrowsGame extends MiniGame {
   }
 }
 
+/// The board itself, close up: one arrow is on its way out.
 void _thumb(Canvas c, Size s) {
-  final u = s.width / 7;
-  void a(List<Offset> p, Color col, double ang) {
-    final path = Path()..moveTo(p[0].dx * u, p[0].dy * u);
-    for (final q in p.skip(1)) path.lineTo(q.dx * u, q.dy * u);
-    c.drawPath(path, stroke(col, u * .3));
+  final k = min(s.width, s.height * 1.15), u = k * .2;
+  c.translate(s.width / 2 - k * .4, k * .23);
+  c.rotate(-.14);
+  final cols = ((s.width / 2 + k * .4) / u).ceil() + 2;
+  Offset p(num x, num y) => Offset(x * u, y * u);
+  for (var y = 0; artBack && y < 7; y++) {
+    for (var x = -1; x < cols; x++) c.drawCircle(p(x, y), u * .07, fill(const Color(0x59FFFFFF)));
+  }
+  void arrow(List<(num, num)> way, Color col) {
+    final pts = [for (final (x, y) in way) p(x, y)], d = pts.last - pts[pts.length - 2];
+    c.drawPath(Path()..addPolygon(pts, false), stroke(col, u * .27)..strokeJoin = StrokeJoin.round);
     c.save();
-    c.translate(p.last.dx * u, p.last.dy * u);
-    c.rotate(ang);
-    c.drawPath(polygon([Offset(0, -u * .62), Offset(u * .5, u * .16), Offset(-u * .5, u * .16)]), fill(col));
+    c.translate(pts.last.dx, pts.last.dy);
+    c.rotate(d.direction + pi / 2);
+    final head = polygon([Offset(0, -u * .42), Offset(u * .36, u * .14), Offset(-u * .36, u * .14)]);
+    c.drawPath(head, fill(col));
+    c.drawPath(head, stroke(col, u * .12)..strokeJoin = StrokeJoin.round);
     c.restore();
   }
 
-  const w = Pal.slate;
-  a([const Offset(1.2, 5), const Offset(1.2, 1.6), const Offset(3.4, 1.6)], w, pi / 2);
-  a([const Offset(5.9, 5.8), const Offset(5.9, 1.6)], const Color(0xFFFF4FA3), 0);
-  a([const Offset(4.7, 2.6), const Offset(4.7, 4.2), const Offset(2.9, 4.2)], w, -pi / 2);
-  a([const Offset(4.8, 5.6), const Offset(2.5, 5.6)], w, -pi / 2);
+  const ink = Color(0xFF12305A), gold = Color(0xFFFFD23C);
+  if (artLayer == Art.front) return arrow([(2, 2), (2, 1), (4.25, 1)], gold);
+  arrow([(1, 0), (0, 0), (0, 2)], ink);
+  arrow([(0, 4), (0, 3), (1, 3), (1, 1)], ink);
+  arrow([(4, 0), (2, 0)], ink);
+  arrow([(3, 2), (3, 3), (2, 3), (2, 4)], ink);
+  arrow([(3, 4), (4, 4), (4, 2)], ink);
+  for (var x = 5; x < cols; x += 3) {
+    arrow([(x, 4), (x, 2)], ink);
+    arrow([(x + 1, 0), (x, 0)], ink);
+    arrow([(x + 1, 2), (x + 1, 3), (x + 2, 3)], ink);
+    arrow([(x + 2, 2), (x + 2, 0)], ink);
+  }
+  if (!artSplit) arrow([(2, 2), (2, 1), (3.65, 1)], gold);
 }

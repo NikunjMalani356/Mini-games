@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../core/audio.dart';
+import '../core/court.dart';
 import '../core/draw.dart';
 import '../core/game.dart';
 import '../logic/spider.dart';
@@ -9,8 +10,8 @@ const spiderDef = GameDef(
   id: 'spider',
   title: 'Spider Solitaire',
   color: Color(0xFF1E7A4C),
-  card: Color(0xFF01743B),
-  ink: Color(0xFFFEE7BB),
+  card: Color(0xFF13863B),
+  ink: Color(0xFF05401A),
   goal: 'Build full runs from King to Ace',
   howTo: [
     'Place a card on any card that is one higher. Tap a card for the best move, or drag it.',
@@ -19,6 +20,8 @@ const spiderDef = GameDef(
   ],
   create: SpiderGame.new,
   thumb: _thumb,
+  pops: true,
+  wide: true,
 );
 
 class _Card {
@@ -427,8 +430,8 @@ class SpiderGame extends MiniGame {
       });
 }
 
-void _suit(Canvas c, Offset p, double r, int s) {
-  final col = s.isEven ? const Color(0xFF26294A) : const Color(0xFFE03E52);
+void _suit(Canvas c, Offset p, double r, int s, [Color? tint]) {
+  final col = tint ?? (s.isEven ? const Color(0xFF26294A) : const Color(0xFFE03E52));
   switch (s) {
     case 1:
       c.drawPath(heartPath(p, r), fill(col));
@@ -458,14 +461,8 @@ void _face(Canvas c, double w, double h, int rank, int suit, {bool glow = false}
   text(c, s, Offset(-w * (rank == 10 ? .21 : .27), -h * .36), w * .42, col);
   _suit(c, Offset(w * .28, -h * .36), w * .135, suit);
   if (rank > 10) {
-    rr(c, Rect.fromCenter(center: Offset(0, h * .12), width: w * .72, height: h * .54), w * .1, alpha(col, .12));
-    _suit(c, Offset(0, h * .19), w * .2, suit);
-    c.drawPath(
-        polygon([
-          Offset(-w * .2, h * .05), Offset(-w * .24, -h * .1), Offset(-w * .1, -h * .02), Offset(0, -h * .13), //
-          Offset(w * .1, -h * .02), Offset(w * .24, -h * .1), Offset(w * .2, h * .05),
-        ]),
-        fill(const [Color(0xFF7BC47F), Color(0xFFFF9DB8), Color(0xFFFFB92E)][rank - 11]));
+    final pw = w * .78, ph = pw * 1.17;
+    court(c, Rect.fromLTWH(-pw / 2, h / 2 - ph - w * .07, pw, ph), rank, suit, _suit);
   } else {
     _suit(c, Offset(0, h * .15), w * .27, suit);
   }
@@ -480,14 +477,40 @@ void _back(Canvas c, double w, double h) {
   rrStroke(c, r.deflate(w * .13), w * .05, alpha(Colors.white, .5), 1);
 }
 
+/// The table itself, close up: the places for full runs and the columns below.
 void _thumb(Canvas c, Size s) {
-  final w = s.width * .3, h = w * 1.42;
-  for (final (i, (a, r, k)) in const [(-.42, 13, 0), (-.14, 12, 1), (.14, 11, 0), (.42, 10, 1)].indexed) {
-    c.save();
-    c.translate(s.width / 2, s.height * 1.05);
-    c.rotate(a);
-    c.translate(0, -s.height * .56 - (i == 1 || i == 2 ? 4 : 0));
-    _face(c, w, h, r, k);
-    c.restore();
+  flatArt = false; // This picture is the game itself, shadows included.
+  final k = min(s.width, s.height * 1.15), w = k * .31, h = w * 1.42, step = w * 1.13;
+  c.translate(s.width / 2 - k * .31, k * .33);
+  c.rotate(-.12);
+  // Enough places and columns to reach the right edge of a wide picture.
+  final more = ((s.width / 2 + k * .3) / step).ceil() + 1;
+  void card(double x, double y, int rank, int suit) => at(c, Offset(x * step, y), 1, () => rank == 0 ? _back(c, w, h) : _face(c, w, h, rank, suit));
+  if (artFront) {
+    if (artSplit) {
+      c.translate(-w * .17, -w * .05);
+      c.scale(1.12);
+    }
+    card(0, 0, 13, 1);
+    if (artSplit) return;
+  }
+  for (var i = 1; i < more; i++) {
+    at(c, Offset(i * step, 0), 1, () {
+      final r = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+      rr(c, r, w * .12, const Color(0x2E00230C));
+      rrStroke(c, r.deflate(w * .02), w * .1, const Color(0x4D00230C), w * .04);
+      _suit(c, Offset.zero, w * .27, const [1, 0, 3, 2][i % 4], const Color(0x4D00230C));
+    });
+  }
+  // Columns from top to bottom as (rank, suit); rank 0 is a card face down.
+  const cols = [
+    [(5, 1), (4, 1)], [(0, 0), (12, 0)], [(0, 0), (0, 0), (9, 1), (8, 1)], [(0, 0), (11, 1)], [(7, 0), (6, 0)], [(0, 0), (0, 0), (13, 0)], [(10, 1), (9, 1)], //
+  ];
+  for (var i = 0; i < more; i++) {
+    var y = h * 1.08;
+    for (final (rank, suit) in cols[i % cols.length]) {
+      card(i.toDouble(), y, rank, suit);
+      y += h * (rank == 0 ? .13 : .3);
+    }
   }
 }

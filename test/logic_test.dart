@@ -11,10 +11,12 @@ import 'package:mini_games/logic/number_match.dart';
 import 'package:mini_games/logic/number_sums.dart';
 import 'package:mini_games/logic/nuts.dart';
 import 'package:mini_games/logic/pets.dart';
+import 'package:mini_games/logic/rings.dart';
 import 'package:mini_games/logic/shikaku.dart';
 import 'package:mini_games/logic/spider.dart';
 import 'package:mini_games/logic/sudoku.dart';
 import 'package:mini_games/logic/tic.dart';
+import 'package:mini_games/logic/traps.dart';
 import 'package:mini_games/logic/words.dart';
 
 void main() {
@@ -54,6 +56,27 @@ void main() {
   });
 
   group('puzzles can always be solved', () {
+    test('rings', () {
+      for (final d in Difficulty.values) {
+        for (var l = 1; l <= 60; l++) {
+          final s = LevelSpec('rings', d, l), b = Rings.generate(Random(s.seed), s.t);
+          expect(b.solvable(), true);
+          expect(b.left, b.list.length);
+        }
+      }
+    });
+
+    test('every trap door level can be reached', () {
+      for (final d in Difficulty.values) {
+        for (var l = 1; l <= 60; l++) {
+          final s = LevelSpec('traps', d, l);
+          final (w, keys) = TrapWorld.generate(Random(s.seed), s.t, l);
+          for (final k in keys) w.step(k ~/ 2 - 1, k.isOdd);
+          expect(w.won, true);
+        }
+      }
+    });
+
     test('nuts', () {
       for (final r in seeds(20)) {
         for (final n in [3, 7, 10]) {

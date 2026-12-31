@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "421316987443",
+    "project_id": "vayro-mini-games",
+    "storage_bucket": "vayro-mini-games.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:421316987443:android:706ce50695a12fb2c0b146",
+        "android_client_info": {
+          "package_name": "com.vayro.minigames"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpIw4eh0MFkM6UdQXcyXWnvDKkEm7XVus"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

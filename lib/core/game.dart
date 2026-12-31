@@ -19,7 +19,9 @@ class GameDef {
     required this.thumb,
     this.twoPlayers = false,
     this.wide = false,
+    this.pops = false,
     this.endless = false,
+    this.pointsPerCoin = 4,
   });
 
   final String id, title, goal;
@@ -36,16 +38,32 @@ class GameDef {
   /// Does the picture have its own background that should reach every edge?
   final bool wide;
 
+  /// Does the picture have a front part that sticks out of the menu card?
+  final bool pops;
+
   /// No levels: one run goes on until it is lost, and only the best score counts.
   final bool endless;
 
+  /// How many points of an endless run earn one coin.
+  final int pointsPerCoin;
+
   /// The menu picture in plain flat colors.
-  void picture(Canvas c, Size s) {
-    flatArt = true;
+  void picture(Canvas c, Size s) => _draw(c, s, Art.whole);
+
+  /// The same picture in two parts, for the menu card and for over its frame.
+  void pictureBack(Canvas c, Size s) => _draw(c, s, pops ? Art.back : Art.whole);
+  void pictureFront(Canvas c, Size s) {
+    if (pops) _draw(c, s, Art.front);
+  }
+
+  void _draw(Canvas c, Size s, Art layer) {
+    flatArt = boldArt = true;
+    artLayer = layer;
     try {
       thumb(c, s);
     } finally {
-      flatArt = false;
+      flatArt = boldArt = false;
+      artLayer = Art.whole;
     }
   }
 
@@ -131,6 +149,10 @@ abstract class MiniGame {
   void onDown(Offset p) {}
   void onMove(Offset p) {}
   void onUp(Offset p) {}
+  /// A game with its own buttons gets every finger by itself, from the first
+  /// touch until [p] is null.
+  bool get multiTouch => false;
+  void onFinger(int id, Offset? p) {}
   List<Tool> tools() => const [];
   List<Chip2> chips() => const [];
 

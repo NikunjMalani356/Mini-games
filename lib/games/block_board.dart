@@ -46,7 +46,7 @@ class Piece {
   int get h => shape.map((c) => c.$2).reduce(max) + 1;
 }
 
-/// Shared engine of Color Blocks and Wood Blocks: drag three pieces onto a
+/// Shared engine of Block Blast and Wood Blocks: drag three pieces onto a
 /// board and fill lines to clear them.
 abstract class BlockBoard extends MiniGame {
   int get n;
@@ -56,19 +56,25 @@ abstract class BlockBoard extends MiniGame {
   Color get boardColor;
   Color cellColor(int x, int y);
   void drawBlock(Canvas c, Rect r, int color);
+
+  /// Corner radius of a block in cells, for the veils drawn over it.
+  double get blockRound => .15;
   void setUp();
 
-  /// Called for each cleared cell before it goes away.
-  void onCell(int i) {}
+  /// 0 for easy pieces up to 1 for awkward ones that need not fit.
+  double get heat => spec.t;
+
+  /// Pieces that may miss a line before a combo is over.
+  int get patience => 0;
   bool get goalReached;
   int stars() => 3;
   String get winNote;
+  String get endNote => 'No room for the next piece';
 
   late List<int> board; // -1 empty, else color
-  late List<bool> gems;
   final hand = <Piece?>[null, null, null];
   late Grid g;
-  int score = 0, combo = 0, turns = 0;
+  int score = 0, combo = 0, turns = 0, cleared = 0, _missed = 0;
   Piece? _drag;
   Offset _grab = Offset.zero;
   int _gx = -1, _gy = -1;
@@ -79,7 +85,6 @@ abstract class BlockBoard extends MiniGame {
   @override
   void start() {
     board = List.filled(n * n, -1);
-    gems = List.filled(n * n, false);
     setUp();
     _deal();
   }
@@ -100,7 +105,7 @@ abstract class BlockBoard extends MiniGame {
     // Kinder modes make sure that all three pieces can be played.
     for (var tries = 0; tries < 30; tries++) {
       for (var i = 0; i < 3; i++) hand[i] = _piece();
-      if (_playable(board, [for (final p in hand) p!.shape]) || (spec.t > .85 && tries > 4)) break;
+      if (_playable(board, [for (final p in hand) p!.shape]) || (heat > .85 && tries > 4)) break;
     }
     for (final (i, p) in hand.indexed) {
       p!
@@ -110,7 +115,7 @@ abstract class BlockBoard extends MiniGame {
   }
 
   Piece _piece() {
-    final top = 14 + (spec.t * 14).round();
+    final top = 14 + (heat * 14).round();
     var i = rng.nextInt(top.clamp(1, _shapes.length));
     if (i == 0 && rng.nextInt(3) > 0) i = 1 + rng.nextInt(top - 1);
     return Piece(_shapes[i], rng.nextInt(7));
@@ -228,14 +233,15 @@ abstract class BlockBoard extends MiniGame {
     final (cells, lines) = _full(board);
     if (lines > 0) {
       combo++;
-      score += lines * 10 * lines + (combo - 1) * 10;
+      _missed = 0;
+      cleared += lines;
+      final gain = lines * 10 * lines + (combo - 1) * 10;
+      score += gain;
       final m = Offset(x + d.w / 2 - .5, y + d.h / 2 - .5);
       for (final i in cells) {
         final dist = (Offset((i % n).toDouble(), (i ~/ n).toDouble()) - m).distance;
         _fade.add((i, board[i], time + dist * .028));
-        onCell(i);
         board[i] = -1;
-        gems[i] = false;
       }
       for (final i in cells.take(18)) fx.burst(g.ofIndex(i).center, blockTone(_fade.firstWhere((f) => f.$1 == i).$2), n: 3, speed: 130);
       sfx(lines > 1 ? Sfx.combo : Sfx.clear);
@@ -243,9 +249,17 @@ abstract class BlockBoard extends MiniGame {
       buzz(2);
       if (lines > 1 || combo > 1) {
         fx.say(lines > 2 ? 'Amazing!' : (combo > 1 ? 'Combo x$combo' : 'Double!'), g.center(m.dx, m.dy), Colors.white, size: 30);
+        after(.22, () => fx.say('+$gain', g.center(m.dx, m.dy + 1), Pal.sun, size: 24));
         fx.shake(5.0 + lines * 2);
       }
-    } else {
+      if (board.every((b) => b < 0)) {
+        score += 100;
+        after(.45, () {
+          fx.say('Board clear! +100', g.rect.center, Pal.sun, size: 28);
+          sfx(Sfx.star);
+        });
+      }
+    } else if (++_missed > patience) {
       combo = 0;
     }
     host.submitBest(score);
@@ -253,7 +267,15 @@ abstract class BlockBoard extends MiniGame {
       after(.6, () => win(stars: stars(), note: winNote));
     } else {
       if (hand.every((h) => h == null)) _deal();
-      if (!hand.any((h) => h != null && _spot(h) != null)) after(.7, () => lose('No room for the next piece'));
+      bool stuck() => !hand.any((h) => h != null && _spot(h) != null);
+      if (stuck() && _swaps > 0) {
+        // The unused new pieces come by themselves before the game is lost.
+        _swaps--;
+        _deal();
+        sfx(Sfx.whoosh);
+        host.toast('No room! Here are new pieces');
+      }
+      if (stuck()) after(.7, () => lose(endNote));
     }
     wake(1.5);
     refresh();
@@ -269,8 +291,8 @@ abstract class BlockBoard extends MiniGame {
         if (!_fits(board, p.shape, x, y)) continue;
         final b = [...board];
         for (final (a, d) in p.shape) b[(y + d) * n + x + a] = 0;
-        final (cells, lines) = _full(b);
-        var s = lines * 100.0 + cells.where((i) => gems[i]).length * 50;
+        final (_, lines) = _full(b);
+        var s = lines * 100.0;
         for (final (a, d) in p.shape) {
           for (final (ox, oy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
             final nx = x + a + ox, ny = y + d + oy;
@@ -335,13 +357,6 @@ abstract class BlockBoard extends MiniGame {
     _fade.removeWhere((f) => time - f.$3 > .3);
   }
 
-  void drawGem(Canvas c, Rect r) {
-    final p = r.center, k = r.width * .27;
-    c.drawPath(polygon([p + Offset(0, -k), p + Offset(k, 0), p + Offset(0, k), p + Offset(-k, 0)]), fill(Colors.white));
-    c.drawPath(polygon([p + Offset(0, -k), p + Offset(k, 0), p]), fill(alpha(const Color(0xFF8EE7FF), .9)));
-    c.drawPath(polygon([p + Offset(0, k), p + Offset(-k, 0), p]), fill(alpha(const Color(0xFF8EE7FF), .6)));
-  }
-
   @override
   void paint(Canvas c) {
     final cell = g.cell;
@@ -365,8 +380,7 @@ abstract class BlockBoard extends MiniGame {
           final s = _put[i] == null ? 1.0 : 1 + .14 * max(0, 1 - (time - _put[i]!) * 5);
           c.scale(s);
           drawBlock(c, b.deflate(.6), board[i]);
-          if (gems[i]) drawGem(c, b);
-          if (lit.contains(i)) rr(c, b.deflate(2), cell * .15, alpha(Colors.white, .45));
+          if (lit.contains(i)) rr(c, b.deflate(2), cell * blockRound, alpha(Colors.white, .45));
         }
       });
     }
@@ -381,7 +395,7 @@ abstract class BlockBoard extends MiniGame {
       at(c, g.ofIndex(i).center, a < 0 ? 1 : (1 - a) * (1 + a * .6), () {
         final b = Rect.fromCenter(center: Offset.zero, width: cell, height: cell);
         drawBlock(c, b, col);
-        rr(c, b.deflate(1), cell * .15, alpha(Colors.white, a < 0 ? .3 : .75));
+        rr(c, b.deflate(1), cell * blockRound, alpha(Colors.white, a < 0 ? .3 : .75));
       }, angle: a < 0 ? 0 : a * .7);
     }
     for (final p in [...hand.where((h) => h != _drag), if (_drag != null) _drag]) {
@@ -391,7 +405,7 @@ abstract class BlockBoard extends MiniGame {
         for (final (x, y) in p.shape) {
           final b = Rect.fromLTWH((x - p.w / 2) * cell, (y - p.h / 2) * cell, cell, cell).deflate(.6);
           drawBlock(c, b, p.color);
-          if (!can) rr(c, b, cell * .15, alpha(bg, .6));
+          if (!can) rr(c, b, cell * blockRound, alpha(bg, .6));
         }
       });
     }

@@ -39,6 +39,17 @@ class Store {
   static int get coins => _i('coins', 60);
   static set coins(int v) => _set('coins', v < 0 ? 0 : v);
 
+  /// App starts, finished rounds of all games, and rounds since the last ad.
+  static int get sessions => _i('sessions', 0);
+  static set sessions(int v) => _set('sessions', v);
+  static int get rounds => _i('rounds', 0);
+  static set rounds(int v) => _set('rounds', v);
+  static int get roundsSinceAd => _i('since_ad', 0);
+  static set roundsSinceAd(int v) => _set('since_ad', v);
+
+  /// Loudness of effects and music, 0 to 100.
+  static int get volume => _i('volume', 100);
+  static set volume(int v) => _set('volume', v.clamp(0, 100));
   static bool get sound => _b('sound', true);
   static set sound(bool v) => _set('sound', v);
   static bool get music => _b('music', true);

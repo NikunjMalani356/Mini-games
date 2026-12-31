@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../core/audio.dart';
 import '../core/draw.dart';
+import '../core/fonts.dart';
 
 /// Flat button that shrinks a little when pressed.
 class PressButton extends StatefulWidget {
   const PressButton(
       {super.key, required this.child, required this.onTap, this.color = Pal.plum, this.radius = 18,
-      this.padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 15), this.sound = Sfx.tap});
+      this.padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 15), this.sound = Sfx.tap, this.shadow});
 
   final Widget child;
   final VoidCallback? onTap;
@@ -14,6 +15,7 @@ class PressButton extends StatefulWidget {
   final double radius;
   final EdgeInsets padding;
   final Sfx sound;
+  final List<BoxShadow>? shadow;
 
   @override
   State<PressButton> createState() => _PressButtonState();
@@ -45,7 +47,7 @@ class _PressButtonState extends State<PressButton> {
           scale: _down ? .95 : 1,
           child: Container(
             padding: widget.padding,
-            decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(widget.radius)),
+            decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(widget.radius), boxShadow: widget.shadow),
             child: widget.child,
           ),
         ),
@@ -55,21 +57,23 @@ class _PressButtonState extends State<PressButton> {
 }
 
 class Label extends StatelessWidget {
-  const Label(this.s, {super.key, this.size = 16, this.color = Pal.slate, this.bold = true, this.heavy = false, this.align = TextAlign.center, this.maxLines});
+  const Label(this.s, {super.key, this.size = 16, this.color = Pal.slate, this.bold = true, this.heavy = false, this.black = false, this.align = TextAlign.center, this.maxLines});
   final String s;
   final double size;
   final Color color;
-  final bool bold, heavy;
+  final bool bold, heavy, black;
   final TextAlign align;
   final int? maxLines;
 
   @override
-  Widget build(BuildContext context) => Text(s,
-      textAlign: align,
-      maxLines: maxLines,
-      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      style: TextStyle(
-          fontFamily: 'Montserrat', fontSize: size, height: 1.15, letterSpacing: 0, color: color, fontWeight: heavy ? FontWeight.w800 : (bold ? FontWeight.w700 : FontWeight.w500)));
+  Widget build(BuildContext context) {
+    final weight = black ? FontWeight.w900 : (heavy ? FontWeight.w800 : (bold ? FontWeight.w700 : FontWeight.w500));
+    return Text(s,
+        textAlign: align,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        style: TextStyle(fontFamily: Fonts.family(weight), fontSize: size, height: 1.15, letterSpacing: 0, color: color, fontWeight: weight));
+  }
 }
 
 class RoundIcon extends StatelessWidget {
@@ -115,7 +119,8 @@ void paintCoin(Canvas c, Offset p, double r) {
 
 /// Painter from a closure.
 class PaintFn extends CustomPainter {
-  PaintFn(this.f, {super.repaint, this.live = false});
+  PaintFn(this.f, {Listenable? repaint, this.live = false})
+      : super(repaint: repaint == null ? Fonts.changed : Listenable.merge([repaint, Fonts.changed]));
   final void Function(Canvas c, Size s) f;
   final bool live;
 
@@ -166,9 +171,9 @@ class Sheet extends StatelessWidget {
       );
 }
 
-Future<T?> popSheet<T>(BuildContext context, WidgetBuilder b) => showGeneralDialog<T>(
+Future<T?> popSheet<T>(BuildContext context, WidgetBuilder b, {bool dismissible = true}) => showGeneralDialog<T>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: dismissible,
       barrierLabel: 'Close',
       barrierColor: alpha(Pal.slate, .6),
       transitionDuration: const Duration(milliseconds: 300),
@@ -186,7 +191,7 @@ class CardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Label(s.toUpperCase(), size: size, heavy: true, color: color, align: TextAlign.left, maxLines: 2),
+        Label(s.toUpperCase(), size: size, black: true, color: color, align: TextAlign.left, maxLines: 2),
         SizedBox(height: size * .34),
         Container(width: size * 3.3, height: size * .2, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size))),
       ]);

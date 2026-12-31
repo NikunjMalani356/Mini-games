@@ -19,6 +19,7 @@ const tilesDef = GameDef(
   ],
   create: TilesGame.new,
   thumb: _thumb,
+  pops: true,
   wide: true,
 );
 
@@ -314,8 +315,15 @@ void _thumb(Canvas c, Size s) {
   // Enough covered tiles to reach the edges of a wide picture too.
   final side = (s.width / 2 / w).ceil() + 1;
   const back = [8, 3, 12, 7, 5, 1, 11];
-  for (var y = 0; y <= 2; y++) {
-    for (var x = -side; x <= side; x++) put(x.toDouble(), y.toDouble(), back[(x * 3 + y * 5 + 700) % back.length], 1);
+  if (artBack) {
+    for (var y = 0; y <= 2; y++) {
+      for (var x = -side; x <= side; x++) put(x.toDouble(), y.toDouble(), back[(x * 3 + y * 5 + 700) % back.length], 1);
+    }
+  }
+  if (!artFront) return;
+  if (artSplit) {
+    c.translate(0, -w * .16);
+    c.scale(1.14);
   }
   put(-.5, .5, 14, 0);
   put(.5, .5, 7, 0);

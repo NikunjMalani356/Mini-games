@@ -10,14 +10,17 @@ const snakesDef = GameDef(
   color: Color(0xFF2FAE72),
   card: Color(0xFF0E121B),
   ink: Color(0xFFFFBE30),
-  goal: 'Eat, grow and outsmart the others',
+  goal: 'Grow without end and take the crown',
   howTo: [
     'Drag anywhere to steer your snake.',
-    'Eat the glowing dots to grow. Reach the target length to win.',
+    'Eat the glowing dots to grow. There is no last level: get as long as you can.',
+    'The longest snake is the one King and wears the crown. Outgrow it to take its place.',
     'Never run your head into another snake. Cut them off and they turn into food.',
   ],
   create: SnakesGame.new,
   thumb: _thumb,
+  pops: true,
+  endless: true,
 );
 
 class _Snake {
@@ -28,7 +31,7 @@ class _Snake {
   final trail = <Offset>[]; // newest first, evenly spaced
   double want = 0, think = 0, safe = 0;
   bool dead = false;
-  double get r => 9 + min(9, len * .06);
+  double get r => 9 + 12 * (1 - exp(-len / 170));
   int get pts => (len * 1.0).round() + 6;
 }
 
@@ -45,17 +48,27 @@ class SnakesGame extends MiniGame {
   late _Snake _me;
   final bots = <_Snake>[];
   final dots = <_Dot>[];
-  late int _goal;
   late int _lives, _maxL;
+
+  /// The longest snake alive. There is always exactly one.
+  _Snake? _king;
+  double _kingTime = 0;
+  int _top = 0, _cuts = 0;
   Offset? _from;
   Offset _cam = Offset.zero;
-  double _boost = 0, _deadAt = -1;
-  int _eaten = 0, _shown = 0;
+  double _boost = 0, _deadAt = -1, _zoom = 1;
+  int _eaten = 0, _shown = 0, _shownKing = 0;
 
   @override
   Color get bg => const Color(0xFF16233B);
   @override
   bool get realtime => true;
+  @override
+  bool get fullScreen => true;
+
+  /// The result of a run is the greatest length it reached.
+  @override
+  int get softScore => _top;
   @override
   int get lives => _lives;
   @override
@@ -63,12 +76,60 @@ class SnakesGame extends MiniGame {
 
   @override
   void start() {
-    world = 620.0 + spec.t * 380;
-    _goal = spec.lerpInt(35, 170);
+    world = 900.0 + spec.t * 300;
     _lives = _maxL = 3 - spec.diff.index ~/ 2;
     _me = _spawn(Pal.sun, Pal.orange, 12, Offset.zero);
-    for (var i = 0; i < spec.lerpInt(3, 12); i++) _bot();
-    for (var i = 0; i < 170; i++) _food();
+    for (var i = 0; i < _crowd; i++) _bot();
+    // The first King is already worth chasing.
+    bots.first.len = 45 + 60 * spec.t;
+    for (var i = 0; i < _meals; i++) _food();
+    _crown();
+  }
+
+  static const _meals = 260;
+
+  /// The run gets harder the longer it lasts, within what the mode allows.
+  double get _heat => min(1, spec.t + min(.35, time / 400));
+  int get _crowd => (6 + _heat * 9).round();
+
+  /// Hands the crown to the longest snake. A close race does not flicker.
+  void _crown() {
+    final all = [if (_deadAt < 0) _me, ...bots.where((b) => !b.dead)];
+    if (all.isEmpty) return;
+    final top = all.reduce((a, b) => b.len > a.len ? b : a), old = _king;
+    final gone = old == null || !all.contains(old);
+    if (old == top || (!gone && top.len < old.len + 1)) return;
+    _king = top;
+    if (time > 1 && top == _me) {
+      fx.say('You are the King!', mid - const Offset(0, 110), Pal.sun, size: 34);
+      fx.burst(_view(_me.head), Pal.sun, stars: true, n: 22);
+      sfx(Sfx.combo);
+      buzz(1);
+    } else if (old == _me && _deadAt < 0) {
+      fx.say('You lost the crown', mid - const Offset(0, 110), Colors.white, size: 24);
+      sfx(Sfx.undo, volume: .6);
+    }
+    refresh();
+  }
+
+  /// A place of the world as the board shows it.
+  Offset _view(Offset p) => mid + (p - _cam) * _zoom;
+
+  /// A start with room around it.
+  Offset _freePlace() {
+    var best = Offset.zero, room = -1.0;
+    for (var k = 0; k < 24; k++) {
+      final p = Offset.fromDirection(rng.nextDouble() * 2 * pi, world * .7 * sqrt(rng.nextDouble()));
+      var d = 1e9;
+      for (final b in bots) {
+        for (var i = 0; i < b.trail.length; i += 4) d = min(d, (b.trail[i] - p).distance);
+      }
+      if (d > room) {
+        room = d;
+        best = p;
+      }
+    }
+    return best;
   }
 
   _Snake _spawn(Color a, Color b, double len, Offset p) {
@@ -85,14 +146,17 @@ class SnakesGame extends MiniGame {
       p = Offset.fromDirection(rng.nextDouble() * 2 * pi, world * (.3 + .6 * sqrt(rng.nextDouble())));
     } while ((p - _me.head).distance < 330 && ++tries < 30);
     final c = Pal.pieces[[0, 1, 3, 4, 6, 7][rng.nextInt(6)]];
-    bots.add(_spawn(c, shade(c, .4), 14 + rng.nextDouble() * spec.lerp(16, 90), p));
+    bots.add(_spawn(c, shade(c, .4), 14 + rng.nextDouble() * (16 + 70 * _heat), p));
   }
 
   void _food([Offset? at0, Color? c, double v = 1]) => dots.add(_Dot(
       at0 ?? Offset.fromDirection(rng.nextDouble() * 2 * pi, world * .96 * sqrt(rng.nextDouble())), c ?? Pal.pieces[rng.nextInt(8)], v));
 
   @override
-  List<Chip2> chips() => [Chip2('Length', '${_me.len.round()} / $_goal', color: Pal.sun), Chip2('Snakes', '${bots.length}')];
+  List<Chip2> chips() => [
+        Chip2('Length', '${_me.len.round()}', color: Pal.sun),
+        Chip2('King', _king == _me ? 'You' : '${_king?.len.round() ?? 0}'),
+      ];
 
   @override
   void onDown(Offset p) => _from = p;
@@ -128,7 +192,7 @@ class SnakesGame extends MiniGame {
   void _think(_Snake s, double dt) {
     s.think -= dt;
     // Look ahead for walls and bodies.
-    final look = s.r * (4 + spec.t * 5);
+    final look = s.r * (4 + _heat * 5);
     bool blocked(double a) {
       final p = s.head + Offset.fromDirection(a, look), q = s.head + Offset.fromDirection(a, look * .5);
       if (p.distance > world - 10) return true;
@@ -143,7 +207,7 @@ class SnakesGame extends MiniGame {
     }
 
     if (blocked(s.dir)) {
-      if (rng.nextDouble() < .35 + spec.t * .65) {
+      if (rng.nextDouble() < min(.97, .5 + _heat * .5)) {
         for (final k in [.7, -.7, 1.4, -1.4, 2.2, -2.2]) {
           if (!blocked(s.dir + k)) {
             s.want = s.dir + k;
@@ -157,7 +221,7 @@ class SnakesGame extends MiniGame {
     s.think = .3 + rng.nextDouble() * .4;
     // Strong bots sometimes try to cut across the player.
     final toMe = _me.head - s.head;
-    if (_deadAt < 0 && toMe.distance < 260 && rng.nextDouble() < spec.t * .55) {
+    if (_deadAt < 0 && toMe.distance < 260 && rng.nextDouble() < _heat * .5) {
       s.want = (_me.head + Offset.fromDirection(_me.dir, 90) - s.head).direction;
       return;
     }
@@ -199,14 +263,14 @@ class SnakesGame extends MiniGame {
     if (_deadAt < 0 && !over) {
       _move(_me, dt, speed * (_boost > 0 ? 1.8 : 1.06));
     } else if (_deadAt >= 0 && time - _deadAt > 1.1 && _lives > 0) {
-      _me = _spawn(Pal.sun, Pal.orange, max(12, _me.len * .7), Offset.zero);
+      _me = _spawn(Pal.sun, Pal.orange, max(12, _me.len * .7), _freePlace());
       _deadAt = -1;
       fx.say('Go!', mid, Colors.white, size: 40);
       refresh();
     }
     for (final b in bots) {
       _think(b, dt);
-      _move(b, dt, speed * spec.lerp(.82, 1.08));
+      _move(b, dt, speed * (.84 + .22 * _heat));
     }
     final all = [if (_deadAt < 0) _me, ...bots];
     for (final s in all) {
@@ -224,10 +288,11 @@ class SnakesGame extends MiniGame {
         }
       }
     }
-    while (dots.length < 170) _food();
+    while (dots.length < _meals) _food();
+    if (dots.length > 800) dots.removeRange(0, dots.length - 800);
     for (final s in all) {
       if (s.dead || s.safe > 0) continue;
-      var hit = s.head.distance > world;
+      var hit = s.head.distance > world, byMe = false;
       for (final o in all) {
         if (hit) break;
         if (o == s || o.safe > 0) continue;
@@ -235,13 +300,14 @@ class SnakesGame extends MiniGame {
         for (var i = 0; i < min(o.trail.length, o.pts); i += 2) {
           if ((o.trail[i] - s.head).distanceSquared < m * m) {
             hit = true;
+            byMe = o == _me;
             break;
           }
         }
       }
       if (!hit || over) continue;
       _die(s);
-      final sp = s.head - _cam + mid;
+      final sp = _view(s.head), wasKing = s == _king;
       if (s == _me) {
         _deadAt = time;
         _lives--;
@@ -249,30 +315,48 @@ class SnakesGame extends MiniGame {
         fx.shake(16);
         sfx(Sfx.boom);
         buzz(2);
-        if (_lives == 0) after(.7, () => lose('Your snake crashed at ${_me.len.round()}'));
+        if (_lives == 0) {
+          final sec = _kingTime.round(), cut = _cuts == 0 ? '' : ' and cut off $_cuts';
+          after(.7, () => lose(sec > 0 ? 'You were King for $sec seconds$cut' : 'The King is ${_king?.len.round() ?? 0} long. Try again!'));
+        }
         refresh();
-      } else if ((Offset.zero & size).contains(sp)) {
-        fx.burst(sp, s.color, n: 18);
-        sfx(Sfx.shatter);
+      } else {
+        if (byMe) {
+          _cuts++;
+          fx.say(wasKing ? 'King down!' : 'Cut off!', sp - const Offset(0, 30), wasKing ? Pal.sun : Colors.white, size: wasKing ? 32 : 24);
+          buzz(1);
+        }
+        if ((Offset.zero & size).contains(sp)) {
+          fx.burst(sp, wasKing ? Pal.sun : s.color, stars: wasKing, n: wasKing ? 30 : 18);
+          sfx(Sfx.shatter);
+        }
       }
     }
     if (bots.any((b) => b.dead)) {
-      final n = bots.where((b) => b.dead).length;
       bots.removeWhere((b) => b.dead);
-      for (var i = 0; i < n; i++) after(2, _bot);
       refresh();
     }
+    // Newcomers, one at a time, and a few more as the run goes on.
+    _next -= dt;
+    if (bots.length < _crowd && _next <= 0) {
+      _next = 1.6;
+      _bot();
+    }
+    _crown();
+    if (_king == _me && !over) _kingTime += dt;
     if (_deadAt < 0) _cam = approachO(_cam, _me.head, dt, 7);
-    if (_me.len.round() != _shown) {
-      _shown = _me.len.round();
-      host.submitBest(_shown);
+    // The view steps back as the snake grows.
+    _zoom = approach(_zoom, 1 - .36 * (1 - exp(-max(0, _me.len - 12) / 190)), dt, 2);
+    final now = _me.len.round(), king = _king?.len.round() ?? 0;
+    if (now != _shown || king != _shownKing) {
+      _shown = now;
+      _shownKing = king;
+      if (now > _top) host.submitBest(_top = now);
       refresh();
-    }
-    if (_me.len >= _goal && !over) {
-      fx.say('Huge!', mid, Pal.sun, size: 44);
-      win(stars: _lives == _maxL ? 3 : (_lives > 1 ? 2 : 1), note: 'You grew to ${_me.len.round()}');
     }
   }
+
+  double _next = 0;
 
   @override
   bool hint() {
@@ -280,80 +364,103 @@ class SnakesGame extends MiniGame {
     return true;
   }
 
-  void _drawSnake(Canvas c, _Snake s) {
-    final n = min(s.trail.length, s.pts), view = (Offset.zero & size).inflate(40);
+  /// Draws [s] in world coordinates; [view] is the part of the world in sight.
+  void _drawSnake(Canvas c, _Snake s, Rect view) {
+    final n = min(s.trail.length, s.pts);
     final blink = s.safe > 0 && (time * 8).floor().isEven;
-    final o = mid - _cam;
     final pa = fill(alpha(s.color, blink ? .5 : 1)), pb = fill(alpha(s.color2, blink ? .5 : 1)), edge = fill(alpha(shade(s.color, -.35), blink ? .3 : 1));
     for (var i = n - 1; i >= 0; i -= 2) {
-      final p = s.trail[i] + o;
+      final p = s.trail[i];
       if (view.contains(p)) c.drawCircle(p, (s.r + 1.8) * (i > n - 10 ? .55 + .45 * (n - i) / 10 : 1), edge);
     }
     for (var i = n - 1; i >= 0; i--) {
-      final p = s.trail[i] + o;
+      final p = s.trail[i];
       if (view.contains(p)) c.drawCircle(p, s.r * (i > n - 10 ? .55 + .45 * (n - i) / 10 : 1), (i ~/ 5).isEven ? pa : pb);
     }
-    final h = s.head + o;
+    final h = s.head;
     if (!view.contains(h)) return;
+    final king = s == _king;
+    if (king) c.drawCircle(h, s.r * (2 + .12 * sin(time * 4)), fill(alpha(Pal.sun, .22)));
     c.drawCircle(h, s.r * 1.12, pa);
     for (final k in [-1, 1]) {
       final e = h + Offset.fromDirection(s.dir + k * .75, s.r * .68);
       c.drawCircle(e, s.r * .42, fill(Colors.white));
       c.drawCircle(e + Offset.fromDirection(s.dir, s.r * .14), s.r * .22, fill(Pal.ink));
     }
+    if (king) _drawCrown(c, h - Offset(0, s.r * (1.55 + .06 * sin(time * 4))), s.r * 1.05);
+  }
+
+  /// A crown centred on [p]; [w] is half its width.
+  void _drawCrown(Canvas c, Offset p, double w) {
+    final path = polygon([
+      p + Offset(-w * .82, w * .6), p + Offset(-w, -w * .42), p + Offset(-w * .46, w * .02), p + Offset(0, -w * .72), //
+      p + Offset(w * .46, w * .02), p + Offset(w, -w * .42), p + Offset(w * .82, w * .6),
+    ]);
+    c.drawPath(path, stroke(const Color(0xFF5A3208), w * .34)..strokeJoin = StrokeJoin.round);
+    c.drawPath(path, fill(const Color(0xFFFFC72E)));
+    for (final (x, y) in const [(-1.0, -.42), (0.0, -.72), (1.0, -.42)]) c.drawCircle(p + Offset(x * w, y * w), w * .17, fill(const Color(0xFFFFE27A)));
+    c.drawCircle(p + Offset(0, w * .28), w * .16, fill(const Color(0xFFF0355A)));
+  }
+
+  /// The world fills the whole screen, also behind the header and the button.
+  @override
+  void paintWorld(Canvas c, Rect screen) {
+    final z = _zoom * (.4 + .6 * easeOut(time / .9));
+    c.save();
+    c.clipRect(screen);
+    c.drawRect(screen, fill(const Color(0xFF3A1D33)));
+    c.translate(mid.dx, mid.dy);
+    c.scale(z);
+    c.translate(-_cam.dx, -_cam.dy);
+    // From here on in world coordinates.
+    final seen = Rect.fromLTRB((screen.left - mid.dx) / z, (screen.top - mid.dy) / z, (screen.right - mid.dx) / z, (screen.bottom - mid.dy) / z).shift(_cam);
+    c.drawCircle(Offset.zero, world, fill(const Color(0xFF1B2C4A)));
+    final hex = fill(const Color(0xFF223658));
+    const st = 58.0;
+    for (var y = (seen.top / st).floor(); y <= seen.bottom / st + 1; y++) {
+      for (var x = (seen.left / st).floor() - 1; x <= seen.right / st + 1; x++) {
+        final p = Offset((x + (y.isOdd ? .5 : 0)) * st, y * st);
+        if (p.distance < world - 24) c.drawCircle(p, 23, hex);
+      }
+    }
+    c.drawCircle(Offset.zero, world, stroke(Pal.coral, 7));
+    final near = seen.inflate(20);
+    for (final (i, d) in dots.indexed) {
+      if (!near.contains(d.p)) continue;
+      final r = 3.4 + d.v * 1.1 + sin(time * 5 + i) * .7;
+      c.drawCircle(d.p, r * 2, fill(alpha(d.c, .22)));
+      c.drawCircle(d.p, r, fill(shade(d.c, .25)));
+    }
+    final view = seen.inflate(50);
+    for (final b in bots) if (b != _king) _drawSnake(c, b, view);
+    if (_king != _me && _king != null && !_king!.dead) _drawSnake(c, _king!, view);
+    if (_deadAt < 0) _drawSnake(c, _me, view);
+    c.restore();
   }
 
   @override
   void paint(Canvas c) {
-    c.save();
-    c.clipRect(Offset.zero & size);
-    final z = .4 + .6 * easeOut(time / .9);
-    c.translate(mid.dx, mid.dy);
-    c.scale(z);
-    c.translate(-mid.dx, -mid.dy);
-    final o = mid - _cam;
-    c.drawRect((Offset.zero & size).inflate(size.width), fill(const Color(0xFF3A1D33)));
-    c.drawCircle(o, world, fill(const Color(0xFF1B2C4A)));
-    final hex = fill(const Color(0xFF223658));
-    const st = 58.0;
-    final x0 = ((_cam.dx - size.width) / st).floor(), y0 = ((_cam.dy - size.height) / st).floor();
-    for (var y = y0; y < y0 + size.height * 2 / st + 1; y++) {
-      for (var x = x0; x < x0 + size.width * 2 / st + 1; x++) {
-        final p = Offset((x + (y.isOdd ? .5 : 0)) * st, y * st);
-        final q = p + o;
-        if (p.distance < world - 24 && q.dx > -30 && q.dy > -30 && q.dx < size.width + 30 && q.dy < size.height + 30) c.drawCircle(q, 23, hex);
-      }
-    }
-    c.drawCircle(o, world, stroke(Pal.coral, 7));
-    final view = (Offset.zero & size).inflate(20);
-    for (final (i, d) in dots.indexed) {
-      final p = d.p + o;
-      if (!view.contains(p)) continue;
-      final r = 3.4 + d.v * 1.1 + sin(time * 5 + i) * .7;
-      c.drawCircle(p, r * 2, fill(alpha(d.c, .22)));
-      c.drawCircle(p, r, fill(shade(d.c, .25)));
-    }
-    for (final b in bots) _drawSnake(c, b);
-    if (_deadAt < 0) _drawSnake(c, _me);
-    c.restore();
-    // Radar.
-    final r = Offset(size.width - 46, 46);
-    c.drawCircle(r, 36, fill(alpha(Colors.black, .35)));
+    // Radar. The King shows as a crown.
+    final r = Offset(size.width - 48, 44);
+    c.drawCircle(r, 36, fill(alpha(Colors.black, .4)));
     c.drawCircle(r, 36, stroke(alpha(Colors.white, .35), 1.5));
-    for (final b in bots) c.drawCircle(r + b.head / world * 33, 2.2, fill(b.color));
-    c.drawCircle(r + _me.head / world * 33, 3.6, fill(Pal.sun));
+    for (final b in bots) if (b != _king) c.drawCircle(r + b.head / world * 33, 2.2, fill(b.color));
+    if (_deadAt < 0) c.drawCircle(r + _me.head / world * 33, 3.6, fill(Colors.white));
+    if (_king != null) _drawCrown(c, r + _king!.head / world * 33 - Offset(0, _king == _me ? 7 : 0), 5.5);
   }
 }
 
 void _thumb(Canvas c, Size s) {
   final w = s.width;
-  void snake(List<Offset> k, double r, Color a, Color b, double dir) {
+  void snake(List<Offset> k, double r, Color a, Color b, double dir, {double from = 0, double to = 1}) {
     final p = Path()..moveTo(k[0].dx * w, k[0].dy * w);
     p.cubicTo(k[1].dx * w, k[1].dy * w, k[2].dx * w, k[2].dy * w, k[3].dx * w, k[3].dy * w);
     final m = p.computeMetrics().first;
-    for (var d = 0.0; d <= m.length; d += r * .35) {
+    for (var d = 0.0; d <= m.length * to; d += r * .35) {
+      if (d < m.length * from) continue;
       c.drawCircle(m.getTangentForOffset(d)!.position, r, fill((d / (r * 1.7)).floor().isEven ? a : b));
     }
+    if (to < 1) return;
     final h = k[3] * w;
     c.drawCircle(h, r * 1.12, fill(a));
     for (final q in [-1, 1]) {
@@ -363,10 +470,13 @@ void _thumb(Canvas c, Size s) {
     }
   }
 
+  // On the menu his head looks out of the card.
+  final sun = [const Offset(-.05, .45), const Offset(.35, .35), const Offset(.1, .95), artSplit ? const Offset(.945, .74) : const Offset(.62, .76)];
+  if (artLayer == Art.front) return snake(sun, w * .1, Pal.sun, Pal.orange, -.3, from: .5);
   for (final (x, y, col) in [(.2, .2, Pal.pink), (.82, .72, Pal.sun), (.5, .1, Pal.mint), (.15, .85, Pal.sky)]) {
     c.drawCircle(Offset(x * w, y * w), w * .05, fill(alpha(col, .3)));
     c.drawCircle(Offset(x * w, y * w), w * .025, fill(col));
   }
   snake(const [Offset(1.1, .1), Offset(.6, .15), Offset(.95, .5), Offset(.68, .42)], w * .08, Pal.sky, shade(Pal.sky, .4), 2.6);
-  snake(const [Offset(-.05, .45), Offset(.35, .35), Offset(.1, .95), Offset(.62, .76)], w * .1, Pal.sun, Pal.orange, -.3);
+  snake(sun, w * .1, Pal.sun, Pal.orange, -.3, to: artSplit ? .55 : 1);
 }

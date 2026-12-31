@@ -21,12 +21,16 @@ class Sound {
   static int _games = 0; // Open game screens; two can overlap during a transition.
   static Future<void> _musicJob = Future.value();
 
+  /// How much of the effects is ready, from 0 to 1.
+  static double loaded = 0;
+
   static Future<void> init() async {
     try {
       await AudioPlayer.global
           .setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
     } catch (_) {}
-    for (final s in Sfx.values) {
+    for (final (i, s) in Sfx.values.indexed) {
+      loaded = i / Sfx.values.length;
       try {
         // Low latency mode uses SoundPool on Android: instant and light, even
         // with this many effects loaded.
@@ -34,17 +38,18 @@ class Sound {
             path: 'sfx/${s.name}.wav', maxPlayers: s == Sfx.hit ? 4 : 2, playerMode: PlayerMode.lowLatency);
       } catch (_) {}
     }
+    loaded = 1;
     syncMusic();
   }
 
   static void play(Sfx s, {double volume = 1}) {
-    if (!Store.sound || _paused) return;
+    if (!Store.sound || Store.volume == 0 || _paused) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - (_last[s] ?? 0) < 45) return;
     _last[s] = now;
     // This mode does not report the end of a sound, so players go back to the
     // pool after the longest effect.
-    _pools[s]?.start(volume: volume.clamp(0.0, 1.0)).then((stop) {
+    _pools[s]?.start(volume: volume.clamp(0.0, 1.0) * Store.volume / 100).then((stop) {
       Future.delayed(const Duration(milliseconds: 1700), () => stop().catchError((_) {}));
     }, onError: (_) {});
   }
@@ -74,11 +79,16 @@ class Sound {
       } else {
         final p = _music ??= AudioPlayer();
         await p.setReleaseMode(ReleaseMode.loop);
-        await p.play(AssetSource('sfx/music.wav'), volume: .22);
+        await p.play(AssetSource('sfx/music.wav'), volume: _musicVolume);
         _musicLoaded = true;
       }
     } catch (_) {}
   }
+
+  /// Applies the volume from the settings to the music that is playing.
+  static void syncVolume() => _music?.setVolume(_musicVolume).catchError((_) {});
+
+  static double get _musicVolume => .22 * Store.volume / 100;
 
   /// Called when the app goes to or returns from the background.
   static void setPaused(bool v) {

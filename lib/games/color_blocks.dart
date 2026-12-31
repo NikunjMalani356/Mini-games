@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../core/draw.dart';
 import '../core/game.dart';
@@ -5,79 +6,91 @@ import 'block_board.dart';
 
 const colorBlocksDef = GameDef(
   id: 'colorblocks',
-  title: 'Color Blocks',
+  title: 'Block Blast',
   color: Color(0xFF7A4DE8),
-  card: Color(0xFF382845),
+  card: Color(0xFF3A2743),
   ink: Color(0xFFFFBE2E),
-  goal: 'Fill lines and collect the gems',
+  goal: 'Fill lines and beat your best score',
   howTo: [
     'Drag a piece from the bottom onto the board.',
     'A full row or column clears. Clear several in a row for a combo.',
-    'Collect all gems by clearing the lines they sit in.',
+    'A combo lives on if you clear again within three pieces.',
+    'The game ends when no piece fits any more.',
   ],
   create: ColorBlocks.new,
   thumb: _thumb,
+  pops: true,
+  wide: true,
+  endless: true,
+  pointsPerCoin: 20,
 );
 
-const _tones = [Pal.coral, Pal.sky, Pal.sun, Pal.green, Pal.violet, Pal.orange, Pal.pink];
+const _tones = [
+  Color(0xFFE1332A), Color(0xFF2756A4), Color(0xFFFCBB19), Color(0xFF81DD3A), Color(0xFF9A45CF), Color(0xFFFC720F), Color(0xFF16B3C4), //
+];
 
 class ColorBlocks extends BlockBoard {
-  int _gems = 0, _got = 0;
-
   @override
   int get n => 8;
   @override
   bool get boxes => false;
   @override
-  Color get bg => const Color(0xFF332A66);
+  Color get bg => const Color(0xFF3A2743);
   @override
-  Color get boardColor => const Color(0xFF241D4B);
+  Color get boardColor => const Color(0xFF1A0F1F);
   @override
-  Color cellColor(int x, int y) => const Color(0xFF30275F);
+  Color cellColor(int x, int y) => const Color(0xFF271930);
+  @override
+  double get blockRound => .04;
   @override
   Color blockTone(int color) => _tones[color % 7];
   @override
   void drawBlock(Canvas c, Rect r, int color) => block(c, r, _tones[color % 7]);
 
+  /// The pieces get more awkward as the score grows.
   @override
-  void setUp() {
-    _gems = spec.lerpInt(4, 18);
-    prefill(.14 + spec.t * .24);
-    final full = [for (var i = 0; i < n * n; i++) if (board[i] >= 0) i]..shuffle(rng);
-    _gems = _gems.clamp(1, full.length);
-    for (final i in full.take(_gems)) gems[i] = true;
-  }
+  double get heat => min(1, spec.diff.index * .22 + score / 3500);
+  @override
+  int get patience => 2;
 
   @override
-  void onCell(int i) {
-    if (!gems[i]) return;
-    _got++;
-    fx.burst(g.ofIndex(i).center, const Color(0xFF8EE7FF), stars: true, n: 8);
-  }
+  void setUp() => prefill(const [0.0, .1, .16, .22][spec.diff.index]);
 
   @override
-  bool get goalReached => _got >= _gems;
+  bool get goalReached => false;
   @override
-  int stars() => turns <= _gems * 1.6 + 6 ? 3 : (turns <= _gems * 2.6 + 12 ? 2 : 1);
+  String get winNote => '';
   @override
-  String get winNote => 'All $_gems gems in $turns turns';
+  String get endNote => '$cleared lines in $turns turns';
   @override
-  List<Chip2> chips() => [Chip2('Gems', '$_got / $_gems', color: const Color(0xFF5BD5F5)), Chip2('Score', '$score')];
+  int get softScore => score;
+  @override
+  List<Chip2> chips() => [Chip2('Score', '$score', color: Pal.sun), Chip2('Lines', '$cleared')];
 }
 
+/// Big blocks from edge to edge and a piece that floats down into the gap.
 void _thumb(Canvas c, Size s) {
-  final u = s.width * .19, o = Offset(s.width / 2 - u * 2, s.height * .94 - u * 4);
-  const m = ['.....', 'vv..c', 'vgg.c', 'sssoo'];
-  const k = {'v': 2, 'c': 0, 'g': 3, 's': 1, 'o': 5};
-  for (var y = 0; y < 4; y++) {
-    for (var x = 0; x < 4; x++) {
-      final ch = m[y][x == 3 ? 4 : x];
-      if (k[ch] != null) block(c, Rect.fromLTWH(o.dx + x * u, o.dy + y * u, u, u), _tones[k[ch]!]);
-    }
+  flatArt = false; // This picture is the game itself, slanted edges included.
+  const red = Color(0xFFFF4539), blue = Color(0xFF2E86FF), violet = Color(0xFFB04DFF), green = Color(0xFF72CE3A), gold = Color(0xFFFFB81F);
+  final u = min(s.width, s.height * 1.15) / 4;
+  c.translate(s.width / 2 - u * 2, s.height - u * 3);
+  Rect cell(num x, num y) => Rect.fromLTWH(x * u, y * u, u, u);
+  // Four columns fill the card. A wide picture shows more on both sides.
+  const stack = [
+    (0, 0, red), (0, 1, red), (0, 2, violet), (1, 1, violet), (1, 2, violet), (2, 2, blue), (3, 1, blue), (3, 2, blue), //
+    (-1, 1, green), (-1, 2, green), (-2, 2, green), (4, 0, green), (4, 1, green), (4, 2, red), (5, 2, red), (5, 1, red), (-2, 1, blue), (-3, 2, blue),
+    (6, 2, violet), (-4, 2, red), (7, 2, violet), (7, 1, violet), (-4, 1, red), (-5, 2, red), (8, 2, green), (-6, 2, violet), (9, 2, green),
+  ];
+  if (artBack) {
+    for (final (x, y, col) in stack) block(c, cell(x, y), col);
   }
-  c.save();
-  c.translate(s.width * .58, s.height * .26);
-  c.rotate(.18);
-  for (final (x, y) in [(-1, 0), (0, 0), (0, 1), (1, 0)]) block(c, Rect.fromLTWH((x - .5) * u, (y - .5) * u, u, u), Pal.pink);
-  c.restore();
+  const piece = [(1, 0), (2, 0), (3, 0), (2, 1)];
+  final lift = Offset(artSplit ? .2 : -.24, -.42);
+  // Its shadow lies where the piece is going to land.
+  if (artBack) {
+    for (final (x, y) in piece) rr(c, cell(x + .05, y + .04), u * .05, const Color(0x80140A1C));
+  }
+  if (!artFront) return;
+  for (final (x, y) in piece) rr(c, cell(x + lift.dx, y + lift.dy).inflate(u * .03), u * .07, const Color(0xFF1A0F1F));
+  for (final (x, y) in piece) block(c, cell(x + lift.dx, y + lift.dy), gold);
 }
