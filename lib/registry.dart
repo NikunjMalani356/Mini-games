@@ -9,6 +9,7 @@ import 'games/dots_boxes.dart';
 import 'games/fruit_merge.dart';
 import 'games/game_2048.dart';
 import 'games/guess_face.dart';
+import 'games/land_grab.dart';
 import 'games/mancala.dart';
 import 'games/maze_paint.dart';
 import 'games/memory.dart';
@@ -50,6 +51,7 @@ const allGames = <GameDef>[
   spiderDef,
   arrowsDef,
   snakesDef,
+  landDef,
   pongDef,
   colorBlocksDef,
   mergeDef,

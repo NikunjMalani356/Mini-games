@@ -619,6 +619,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
     if (game.softInk case final ink?) return _softHeader(ink);
     final k = spec.kind;
     final note = game.headNote;
+    final boxed = game.fullScreen && !game.darkBg, on = boxed ? Colors.white : _onBg;
     final tag = '${widget.twoPlayers ? '2 PLAYERS' : spec.diff.label.toUpperCase()}${note == null ? '' : '  •  ${note.toUpperCase()}'}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
@@ -632,19 +633,24 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
               child: Label(tag, size: 10.5, heavy: true, color: Colors.white, maxLines: 1),
             ),
             const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(children: [
-                if (!widget.twoPlayers && k != LevelKind.normal)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 5),
-                    child: Icon(k == LevelKind.relax ? Icons.spa_rounded : Icons.local_fire_department_rounded, size: 20, color: _onBg),
-                  ),
-                if (def.endless)
-                  Padding(
-                      padding: const EdgeInsets.only(right: 5), child: Icon(Icons.emoji_events_rounded, size: 21, color: _onBg)),
-                Label(def.endless ? 'Best $best' : (widget.twoPlayers ? 'Round $_level' : 'Level $_level'), size: 20, color: _onBg),
-              ]),
+            // Over a light world that moves below, the words need their own box.
+            Container(
+              padding: boxed ? const EdgeInsets.symmetric(horizontal: 12, vertical: 1) : null,
+              decoration: boxed ? BoxDecoration(color: _box, borderRadius: BorderRadius.circular(12)) : null,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(children: [
+                  if (!widget.twoPlayers && k != LevelKind.normal)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 5),
+                      child: Icon(k == LevelKind.relax ? Icons.spa_rounded : Icons.local_fire_department_rounded, size: 20, color: on),
+                    ),
+                  if (def.endless)
+                    Padding(
+                        padding: const EdgeInsets.only(right: 5), child: Icon(Icons.emoji_events_rounded, size: 21, color: on)),
+                  Label(def.endless ? 'Best $best' : (widget.twoPlayers ? 'Round $_level' : 'Level $_level'), size: 20, color: on),
+                ]),
+              ),
             ),
           ]),
         ),
