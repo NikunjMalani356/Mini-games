@@ -9,7 +9,7 @@ platform :android do
     upload_to_play_store(
       track: "internal",
       release_status: status,
-      aab: File.expand_path("../../build/app/outputs/bundle/release/app-release.aab", __dir__),
+      aab: "../build/app/outputs/bundle/release/app-release.aab",
       skip_upload_apk: true,
       skip_upload_metadata: true,
       skip_upload_changelogs: true,
