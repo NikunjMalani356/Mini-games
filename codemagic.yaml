@@ -3,7 +3,7 @@
 #
 # In Codemagic every app needs the same two things:
 #   integration  CICD Naimish   (App Store Connect API key)
-#   group        ios_signing    with the secret CERTIFICATE_PRIVATE_KEY,
+#   group        ios_cred    with the secret CERTIFICATE_PRIVATE_KEY,
 #                               the same key in every app
 workflows:
   ios-testflight:
@@ -18,7 +18,7 @@ workflows:
       xcode: 26.5
       cocoapods: default
       groups:
-        - ios_signing
+        - ios_cred
       vars:
         TEAM_ID: 62Q8L7B583
     scripts:
@@ -28,7 +28,7 @@ workflows:
         script: |
           set -e
           if ! printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" | openssl rsa -noout 2>/dev/null; then
-            echo "CERTIFICATE_PRIVATE_KEY in the group ios_signing is missing or is not an RSA key (the AuthKey .p8 does not work here)."
+            echo "CERTIFICATE_PRIVATE_KEY in the group ios_cred is missing or is not an RSA key (the AuthKey .p8 does not work here)."
             exit 1
           fi
           # The app and its extensions (widgets), read from the Xcode project
