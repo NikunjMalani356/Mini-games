@@ -19,7 +19,6 @@ const snakesDef = GameDef(
   ],
   create: SnakesGame.new,
   thumb: _thumb,
-  pops: true,
   endless: true,
 );
 
@@ -452,15 +451,13 @@ class SnakesGame extends MiniGame {
 
 void _thumb(Canvas c, Size s) {
   final w = s.width;
-  void snake(List<Offset> k, double r, Color a, Color b, double dir, {double from = 0, double to = 1}) {
+  void snake(List<Offset> k, double r, Color a, Color b, double dir) {
     final p = Path()..moveTo(k[0].dx * w, k[0].dy * w);
     p.cubicTo(k[1].dx * w, k[1].dy * w, k[2].dx * w, k[2].dy * w, k[3].dx * w, k[3].dy * w);
     final m = p.computeMetrics().first;
-    for (var d = 0.0; d <= m.length * to; d += r * .35) {
-      if (d < m.length * from) continue;
+    for (var d = 0.0; d <= m.length; d += r * .35) {
       c.drawCircle(m.getTangentForOffset(d)!.position, r, fill((d / (r * 1.7)).floor().isEven ? a : b));
     }
-    if (to < 1) return;
     final h = k[3] * w;
     c.drawCircle(h, r * 1.12, fill(a));
     for (final q in [-1, 1]) {
@@ -470,13 +467,10 @@ void _thumb(Canvas c, Size s) {
     }
   }
 
-  // On the menu his head looks out of the card.
-  final sun = [const Offset(-.05, .45), const Offset(.35, .35), const Offset(.1, .95), artSplit ? const Offset(.945, .74) : const Offset(.62, .76)];
-  if (artLayer == Art.front) return snake(sun, w * .1, Pal.sun, Pal.orange, -.3, from: .5);
   for (final (x, y, col) in [(.2, .2, Pal.pink), (.82, .72, Pal.sun), (.5, .1, Pal.mint), (.15, .85, Pal.sky)]) {
     c.drawCircle(Offset(x * w, y * w), w * .05, fill(alpha(col, .3)));
     c.drawCircle(Offset(x * w, y * w), w * .025, fill(col));
   }
   snake(const [Offset(1.1, .1), Offset(.6, .15), Offset(.95, .5), Offset(.68, .42)], w * .08, Pal.sky, shade(Pal.sky, .4), 2.6);
-  snake(sun, w * .1, Pal.sun, Pal.orange, -.3, to: artSplit ? .55 : 1);
+  snake(const [Offset(-.05, .45), Offset(.35, .35), Offset(.1, .95), Offset(.62, .76)], w * .1, Pal.sun, Pal.orange, -.3);
 }

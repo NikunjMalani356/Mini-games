@@ -9,6 +9,9 @@ class Fonts {
   static const _weights = [FontWeight.w500, FontWeight.w700, FontWeight.w800, FontWeight.w900];
   static final _names = <FontWeight, String>{};
 
+  /// The font of the name on the first screen: Lilita One.
+  static String title = 'Lilita One';
+
   /// Changes whenever a font has arrived. Pictures listen to it, because only
   /// Text widgets refresh by themselves.
   static final changed = ValueNotifier(0);
@@ -29,12 +32,13 @@ class Fonts {
   /// Weights that are already here or on their way are not asked for again.
   static void _ask() => runZonedGuarded(() {
         for (final w in _weights) _names[w] = GoogleFonts.montserrat(fontWeight: w).fontFamily!;
+        title = GoogleFonts.lilitaOne().fontFamily!;
       }, (_, __) {}); // Not loaded: the timer tries again.
 
   static void _onFont() {
     clearTextCache();
     changed.value++;
-    if (++_arrived < _weights.length || _all.isCompleted) return;
+    if (++_arrived < _weights.length + 1 || _all.isCompleted) return;
     _retry?.cancel();
     _all.complete();
   }

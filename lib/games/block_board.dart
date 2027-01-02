@@ -169,17 +169,19 @@ abstract class BlockBoard extends MiniGame {
   @override
   void layout() {
     _tray = min(130, size.height * .22);
-    g = Grid.fit(size, n, n, pad: 14, bottom: _tray + 6, maxCell: 62);
+    g = Grid.fit(size, n, n, pad: 14, bottom: _tray + 6, maxCell: wide ? 84 : 62);
     for (var i = 0; i < 3; i++) hand[i]?.pos = _slot(i);
   }
 
-  Offset _slot(int i) => Offset(size.width * (i * 2 + 1) / 6, size.height - _tray / 2 - 2);
-  double get _small => min(.55, size.width / 3 / (g.cell * 5.3));
+  /// The pieces stay under the board on a wide screen.
+  double get _step => min(size.width, 600.0) / 3;
+  Offset _slot(int i) => Offset(size.width / 2 + (i - 1) * _step, size.height - _tray / 2 - 2);
+  double get _small => min(.55, _step / (g.cell * 5.3));
 
   @override
   void onDown(Offset p) {
     for (final (i, x) in hand.indexed) {
-      if (x == null || (p - _slot(i)).dx.abs() > size.width / 6 || p.dy < size.height - _tray - 10) continue;
+      if (x == null || (p - _slot(i)).dx.abs() > _step / 2 || p.dy < size.height - _tray - 10) continue;
       _drag = x;
       _grab = p;
       sfx(Sfx.pop);

@@ -54,7 +54,7 @@ class SumsGame extends MiniGame {
 
   @override
   void layout() {
-    final cell = min(min((size.width - 28) / (z.n + 1), (size.height - 28) / (z.n + 1)), 72.0);
+    final cell = min(min((size.width - 28) / (z.n + 1), (size.height - 28) / (z.n + 1)), wide ? 100.0 : 72.0);
     g = Grid(z.n, z.n, cell, Offset((size.width - cell * (z.n + 1)) / 2 + cell, (size.height - cell * (z.n + 1)) / 2 + cell));
   }
 

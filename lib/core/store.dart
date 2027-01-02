@@ -36,8 +36,16 @@ class Store {
   /// Levels finished in one game across all modes.
   static int cleared(String game) => Difficulty.values.fold(0, (s, d) => s + level(game, d) - 1);
 
+  /// Small choices inside a game, like the plane to fly with.
+  static int pick(String what) => _i('pick_$what', 0);
+  static void setPick(String what, int v) => _set('pick_$what', v);
+
   static int get coins => _i('coins', 60);
   static set coins(int v) => _set('coins', v < 0 ? 0 : v);
+
+  /// Has the player seen the greeting and accepted the terms?
+  static bool get welcomed => _b('welcomed', false);
+  static set welcomed(bool v) => _set('welcomed', v);
 
   /// App starts, finished rounds of all games, and rounds since the last ad.
   static int get sessions => _i('sessions', 0);

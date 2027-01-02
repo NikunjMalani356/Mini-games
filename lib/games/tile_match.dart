@@ -19,7 +19,6 @@ const tilesDef = GameDef(
   ],
   create: TilesGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -105,10 +104,10 @@ class TilesGame extends MiniGame {
 
   @override
   void layout() {
-    tw = min((size.width - 44) / slots, 52);
+    tw = min((size.width - 44) / slots, wide ? 66 : 52);
     final trayH = tw * 1.12 + 18;
     u = min((size.width - 28) / _maxX, (size.height - trayH - 40) / _maxY);
-    u = min(u, 34);
+    u = min(u, wide ? 50 : 34);
     _o = Offset((size.width - u * _maxX) / 2, (size.height - trayH - 20 - u * _maxY) / 2);
     _trayRect = Rect.fromCenter(center: Offset(size.width / 2, size.height - trayH / 2 - 6), width: tw * slots + 20, height: trayH);
     for (final t in _table) t.p = _home(t);
@@ -315,15 +314,8 @@ void _thumb(Canvas c, Size s) {
   // Enough covered tiles to reach the edges of a wide picture too.
   final side = (s.width / 2 / w).ceil() + 1;
   const back = [8, 3, 12, 7, 5, 1, 11];
-  if (artBack) {
-    for (var y = 0; y <= 2; y++) {
-      for (var x = -side; x <= side; x++) put(x.toDouble(), y.toDouble(), back[(x * 3 + y * 5 + 700) % back.length], 1);
-    }
-  }
-  if (!artFront) return;
-  if (artSplit) {
-    c.translate(0, -w * .16);
-    c.scale(1.14);
+  for (var y = 0; y <= 2; y++) {
+    for (var x = -side; x <= side; x++) put(x.toDouble(), y.toDouble(), back[(x * 3 + y * 5 + 700) % back.length], 1);
   }
   put(-.5, .5, 14, 0);
   put(.5, .5, 7, 0);

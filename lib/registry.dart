@@ -23,6 +23,7 @@ import 'games/ping_pong.dart';
 import 'games/pool.dart';
 import 'games/ring_escape.dart';
 import 'games/sea_battle.dart';
+import 'games/sky_dodge.dart';
 import 'games/sliding.dart';
 import 'games/snakes.dart';
 import 'games/soccer.dart';
@@ -32,6 +33,7 @@ import 'games/tic_tac_toe.dart';
 import 'games/tile_match.dart';
 import 'games/trap_door.dart';
 import 'games/wood_blocks.dart';
+import 'games/wild_wheels.dart';
 import 'games/word_guess.dart';
 
 /// Every game in the collection, in menu order.
@@ -52,11 +54,14 @@ const allGames = <GameDef>[
   arrowsDef,
   snakesDef,
   landDef,
+  skyDef,
   pongDef,
   colorBlocksDef,
   mergeDef,
   ringsDef,
   trapsDef,
+  // Hidden for now: everything from here on.
+  wheelsDef,
   nutsDef,
   mazeDef,
   faceDef,

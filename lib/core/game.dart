@@ -19,7 +19,7 @@ class GameDef {
     required this.thumb,
     this.twoPlayers = false,
     this.wide = false,
-    this.pops = false,
+    this.tall = false,
     this.endless = false,
     this.pointsPerCoin = 4,
   });
@@ -38,8 +38,8 @@ class GameDef {
   /// Does the picture have its own background that should reach every edge?
   final bool wide;
 
-  /// Does the picture have a front part that sticks out of the menu card?
-  final bool pops;
+  /// On the menu the picture fills the whole card, behind the title too.
+  final bool tall;
 
   /// No levels: one run goes on until it is lost, and only the best score counts.
   final bool endless;
@@ -48,22 +48,12 @@ class GameDef {
   final int pointsPerCoin;
 
   /// The menu picture in plain flat colors.
-  void picture(Canvas c, Size s) => _draw(c, s, Art.whole);
-
-  /// The same picture in two parts, for the menu card and for over its frame.
-  void pictureBack(Canvas c, Size s) => _draw(c, s, pops ? Art.back : Art.whole);
-  void pictureFront(Canvas c, Size s) {
-    if (pops) _draw(c, s, Art.front);
-  }
-
-  void _draw(Canvas c, Size s, Art layer) {
+  void picture(Canvas c, Size s) {
     flatArt = boldArt = true;
-    artLayer = layer;
     try {
       thumb(c, s);
     } finally {
       flatArt = boldArt = false;
-      artLayer = Art.whole;
     }
   }
 
@@ -136,8 +126,14 @@ abstract class MiniGame {
   bool get realtime => false;
   void start();
 
+  /// True on a tablet, where boards may grow past their phone size.
+  bool get wide => size.shortestSide > 520;
+
   /// Called with the board size before the first paint and when it changes.
   void layout() {}
+
+  /// The screen closes: free what is large.
+  void close() {}
   void update(double dt) {}
   void paint(Canvas c);
 
@@ -146,6 +142,9 @@ abstract class MiniGame {
   /// screen in the same coordinates.
   bool get fullScreen => false;
   void paintWorld(Canvas c, Rect screen) {}
+
+  /// Drawn over everything, buttons too. [screen] is the whole screen in board units.
+  void paintOver(Canvas c, Rect screen) {}
   void onDown(Offset p) {}
   void onMove(Offset p) {}
   void onUp(Offset p) {}

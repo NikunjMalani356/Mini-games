@@ -108,6 +108,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     Sound.leaveGame();
+    game.close();
     _ticker.dispose();
     _wipe.dispose();
     _frame.dispose();
@@ -553,6 +554,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: PaintFn((c, s) {
+                    if (game.fullScreen && game.started && !game.size.isEmpty && _result == null) {
+                      final b = _boardOffset;
+                      c.save();
+                      c.translate(b.dx, b.dy);
+                      game.paintOver(c, -b & s);
+                      c.restore();
+                    }
                     if (!fx.busy) return;
                     final o = game.over && _result != null ? Offset.zero : _boardOffset;
                     c.translate(o.dx, o.dy);
@@ -804,7 +812,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin, 
               child: Container(
                 padding: game.fullScreen ? const EdgeInsets.symmetric(horizontal: 9, vertical: 2) : EdgeInsets.zero,
                 decoration: game.fullScreen ? BoxDecoration(color: _box, borderRadius: BorderRadius.circular(10)) : null,
-                child: FittedBox(fit: BoxFit.scaleDown, child: Label(t.label, size: 12, color: _onBg)),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Label(t.label, size: 12, color: game.fullScreen ? Colors.white : _onBg)),
               ),
             )),
       ]);

@@ -19,7 +19,6 @@ const sudokuDef = GameDef(
   ],
   create: SudokuGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -55,10 +54,10 @@ class SudokuGame extends MiniGame {
   void layout() {
     final padH = min(64.0, size.height * .13);
     g = Grid.fit(size, 9, 9, pad: 12, bottom: padH + 8);
-    final w = (size.width - 20) / 9;
+    final w = min(size.width - 20, 680.0) / 9, left = (size.width - w * 9) / 2;
     _pad
       ..clear()
-      ..addAll([for (var i = 0; i < 9; i++) Rect.fromLTWH(10 + i * w, size.height - padH - 4, w, padH).deflate(2)]);
+      ..addAll([for (var i = 0; i < 9; i++) Rect.fromLTWH(left + i * w, size.height - padH - 4, w, padH).deflate(2)]);
   }
 
   int _left(int d) => 9 - v.where((x) => x == d).length;
@@ -236,23 +235,21 @@ void _thumb(Canvas c, Size s) {
   const tilt = -.25, dark = Color(0xFF3B4452);
   final u = s.shortestSide * .275, frame = u * .15;
   c.save();
-  if (artBack) {
-    c.clipRect(Offset.zero & s);
-    c.drawRect(Offset.zero & s, fill(_cardBlue));
-  }
+  c.clipRect(Offset.zero & s);
+  c.drawRect(Offset.zero & s, fill(_cardBlue));
   // The corner sits low enough for the rising top edge to stay in the picture.
   c.translate(s.width * .07, s.width * .93 * tan(-tilt) + s.height * .05);
   c.rotate(tilt);
   c.translate(frame, frame);
-  if (artBack) c.drawRect(Rect.fromLTRB(-frame, -frame, u * 9 + frame, u * 9 + frame), fill(dark));
+  c.drawRect(Rect.fromLTRB(-frame, -frame, u * 9 + frame, u * 9 + frame), fill(dark));
   const sr = 1, sc = 1; // The number being written.
-  for (var i = 0; artBack && i < rows.length * 9; i++) {
+  for (var i = 0; i < rows.length * 9; i++) {
     final y = i ~/ 9, x = i % 9;
     final cell = Rect.fromLTWH(x * u, y * u, u, u);
     c.drawRect(cell, fill((x ~/ 3 + y ~/ 3).isEven ? const Color(0xFFCBF3FF) : Colors.white));
     if (rows[y][x] != '.') text(c, rows[y][x], cell.center, u * .64, y == sr && x == sc ? _cardBlue : dark);
   }
-  for (final bold in [if (artBack) ...[false, true]]) {
+  for (final bold in [false, true]) {
     final pen = stroke(bold ? dark : const Color(0xFFA5D6E8), u * (bold ? .08 : .045), cap: StrokeCap.butt);
     for (var i = 1; i < 9; i++) {
       if ((i % 3 == 0) != bold) continue;
@@ -263,17 +260,15 @@ void _thumb(Canvas c, Size s) {
 
   // Pencil, with its tip at the new number.
   c.translate((sc + .8) * u, (sr + .8) * u);
-  c.rotate(artSplit ? 1.02 : 1.08);
-  // The pencil is short on the menu: it ends just outside the card.
-  final w = u * .27, end = u * (artSplit ? 1.36 : 2.1);
-  if (!artFront) return c.restore();
+  c.rotate(1.08);
+  final w = u * .27;
   c.drawPath(polygon([Offset.zero, Offset(u * .55, -w), Offset(u * .55, w)]), fill(const Color(0xFFFFE3BC)));
   c.drawPath(polygon([Offset.zero, Offset(u * .2, -w * .37), Offset(u * .2, w * .37)]), fill(dark));
   for (final (k, col) in const [(0, Color(0xFFFFB92E)), (1, Color(0xFFFFD35C)), (2, Color(0xFFF59E1B))]) {
-    c.drawRect(Rect.fromLTWH(u * .55, -w + k * w * 2 / 3, end - u * .55, w * 2 / 3 + .4), fill(col));
+    c.drawRect(Rect.fromLTWH(u * .55, -w + k * w * 2 / 3, u * 1.55, w * 2 / 3 + .4), fill(col));
   }
-  c.drawRect(Rect.fromLTRB(end, -w, end + u * .22, w), fill(const Color(0xFFD9E2EC)));
-  c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(end + u * .22, -w, end + u * .62, w), topRight: Radius.circular(w * .6), bottomRight: Radius.circular(w * .6)),
+  c.drawRect(Rect.fromLTRB(u * 2.1, -w, u * 2.32, w), fill(const Color(0xFFD9E2EC)));
+  c.drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(u * 2.32, -w, u * 2.72, w), topRight: Radius.circular(w * .6), bottomRight: Radius.circular(w * .6)),
       fill(const Color(0xFFFF9FB8)));
   c.restore();
 }

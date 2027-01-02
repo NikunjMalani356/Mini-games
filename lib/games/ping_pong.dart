@@ -18,7 +18,6 @@ const pongDef = GameDef(
   ],
   create: PongGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -44,8 +43,10 @@ class PongGame extends MiniGame {
 
   @override
   void layout() {
-    final h = size.height - 60, w = min(size.width - 56, h * .62);
-    tb = Rect.fromCenter(center: mid, width: w, height: min(h - 40, w * 1.72));
+    // A tablet leaves room for the bats between the score and the edge.
+    final tab = wide || size.width > size.height, h = size.height - 60;
+    final w = min(size.width - 56, tab ? size.height / 1.95 : h * .62);
+    tb = Rect.fromCenter(center: mid, width: w, height: min(tab ? size.height - w * .46 : h - 40, w * 1.72));
     pr = tb.width * .115;
     me = _want = Offset(mid.dx, tb.bottom - 4);
     bot = Offset(mid.dx, tb.top + 4);
@@ -229,7 +230,6 @@ void _thumb(Canvas c, Size s) {
   const ink = Pal.ink;
   // The table runs out of the picture; its net crosses behind the ball.
   c.save();
-  if (!artBack) c.clipRect(Rect.zero);
   c.translate(-k * .1, -k * .02);
   c.rotate(-.32);
   final t = Rect.fromLTRB(-s.width * 1.2, -k * .06, k * .62, k * 1.6);
@@ -239,19 +239,18 @@ void _thumb(Canvas c, Size s) {
   c.restore();
   // The way of the ball.
   final b = Offset(k * .27, -k * .2);
-  for (var i = 0; artBack && i < 4; i++) {
+  for (var i = 0; i < 4; i++) {
     c.drawCircle(b + Offset(k * .085 * (i + 1), -k * (.075 * (i + 1) - .012 * i * i)), k * (.07 - i * .013), fill(alpha(Colors.white, .5 - i * .11)));
   }
-  if (!artFront) return;
   // The bat: handle, wooden throat and red rubber.
   c.save();
   c.translate(-k * .12, k * .12);
   c.rotate(.62);
   final r = k * .3;
-  final grip = Rect.fromLTRB(-r * .23, r * .7, r * .23, r * (artSplit ? 1.5 : 2.1));
+  final grip = Rect.fromLTRB(-r * .23, r * .7, r * .23, r * 2.1);
   rr(c, grip.inflate(k * .022), k * .05, ink);
   rr(c, grip, k * .035, const Color(0xFFE9A35B));
-  rr(c, Rect.fromLTRB(-r * .08, r * .9, r * .08, r * (artSplit ? 1.4 : 2)), k * .02, const Color(0xFFC97C38));
+  rr(c, Rect.fromLTRB(-r * .08, r * .9, r * .08, r * 2), k * .02, const Color(0xFFC97C38));
   final face = Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2.08);
   c.drawOval(face.inflate(k * .022), fill(ink));
   c.drawOval(face, fill(const Color(0xFFFF4B4B)));

@@ -20,6 +20,7 @@ const nonogramDef = GameDef(
   create: NonogramGame.new,
   thumb: _thumb,
   wide: true,
+  tall: true,
 );
 
 class NonogramGame extends MiniGame {
@@ -59,7 +60,7 @@ class NonogramGame extends MiniGame {
   void layout() {
     final mr = rows.map((r) => r.length).reduce(max), mc = cols.map((r) => r.length).reduce(max);
     var cell = min((size.width - 24) / (z.n + mr * .54 + .3), (size.height - 24) / (z.n + mc * .62 + .3));
-    cell = min(cell, 58);
+    cell = min(cell, wide ? 84 : 58);
     _clueW = cell * (mr * .54 + .3);
     _clueH = cell * (mc * .62 + .3);
     g = Grid(z.n, z.n, cell,
@@ -231,44 +232,54 @@ class NonogramGame extends MiniGame {
 }
 
 /// A real little puzzle, close up: the numbers on the edges and the heart they give.
+/// A fox made of squares: the solved picture, and in the turned up corner the
+/// puzzle it came from.
 void _thumb(Canvas c, Size s) {
-  const art = ['.#.#.', '#####', '#####', '.###.', '..#..'], n = 5;
-  const ink = Color(0xFF27336B);
-  final k = min(s.width, s.height * 1.15), u = k * .163;
-  bool on(int x, int y) => art[y][x] == '#';
-  List<int> groups(Iterable<bool> line) {
-    final out = <int>[];
-    var run = 0;
-    for (final v in [...line, false]) {
-      if (v) {
-        run++;
-      } else if (run > 0) {
-        out.add(run);
-        run = 0;
-      }
-    }
-    return out;
-  }
+  const fox = [
+    '.k.....k.', //
+    '.oo...oo.',
+    '.ooooooo.',
+    '.ooooooo.',
+    '.okoooko.',
+    '.wwoooww.',
+    '..wwkww..',
+    '...www...',
+  ];
+  const sky = [Color(0xFF68D2FA), Color(0xFF79D8FB), Color(0xFF5CC9F6), Color(0xFF90E0FC), Color(0xFF6ED4FA), Color(0xFFABE8FD), Color(0xFF62CDF8)];
+  final u = min(s.width / 9, s.height / 9.4), left = (s.width - u * 9) / 2, top = s.height - u * 9.05;
+  final x0 = -(left / u).ceil(), x1 = 9 - x0, y0 = -(top / u).ceil(), y1 = 10;
+  String at(int x, int y) => x < 0 || x > 8 || y < 0 || y >= fox.length ? '.' : fox[y][x];
+  // Lighter at the left, like a picture with sun on it.
+  Color? color(int x, int y) => switch (at(x, y)) {
+        'o' => Color.lerp(const Color(0xFFFFB52E), const Color(0xFFF4660F), (x * 1.2 + y * .5) / 11),
+        'w' => Color.lerp(Colors.white, const Color(0xFFFFE0C2), (x - 3) / 5),
+        'k' => const Color(0xFF2C3A55),
+        _ => null,
+      };
+  Rect box(int x, int y) => Rect.fromLTWH(left + x * u, top + y * u, u, u);
 
-  c.translate(s.width / 2 - k * .265, k * .245);
-  c.rotate(-.1);
-  for (var i = 0; i < n; i++) {
-    final row = groups([for (var x = 0; x < n; x++) on(x, i)]).reversed, col = groups([for (var y = 0; y < n; y++) on(i, y)]).reversed;
-    rr(c, Rect.fromLTRB(-u * 1.18, i * u + u * .05, -u * .1, (i + 1) * u - u * .05), u * .2, Colors.white);
-    rr(c, Rect.fromLTRB(i * u + u * .05, -u * 1.02, (i + 1) * u - u * .05, -u * .1), u * .2, Colors.white);
-    for (final (j, v) in row.indexed) text(c, '$v', Offset(-u * (row.length == 1 ? .64 : .4 + j * .48), (i + .5) * u), u * .52, ink);
-    for (final (j, v) in col.indexed) text(c, '$v', Offset((i + .5) * u, -u * (.56 + j * .5)), u * .52, ink);
-  }
-  rr(c, Rect.fromLTWH(0, 0, u * n, u * n).inflate(u * .07), u * .14, ink);
-  for (var y = 0; y < n; y++) {
-    for (var x = 0; x < n; x++) {
-      final r = Rect.fromLTWH(x * u, y * u, u, u).deflate(u * .02);
-      c.drawRect(r, fill(Colors.white));
-      if (on(x, y)) {
-        rr(c, r.deflate(u * .04), u * .12, Color.lerp(const Color(0xFFFF5C8D), const Color(0xFFE8286B), y / 4)!);
-      } else {
-        cross(c, r.center, u * .17, const Color(0xFF9FB0DD), u * .08);
-      }
+  for (var y = y0; y < y1; y++) {
+    for (var x = x0; x < x1; x++) {
+      // A little wider, so that no line shows between two squares.
+      c.drawRect(box(x, y).inflate(.3), fill(color(x, y) ?? sky[(x * 5 + y * 3 + x * y + 700) % sky.length]));
     }
   }
+  // The corner below the fold.
+  final a = Offset(0, s.height - u * 4.5), b = Offset(u * 4.9 + left * .6, s.height);
+  final corner = polygon([a, b, Offset(0, s.height)]);
+  c.drawPath(
+      corner.shift(Offset(u * .16, -u * .16)),
+      fill(const Color(0x66102A44))..maskFilter = MaskFilter.blur(BlurStyle.normal, u * .2));
+  c.save();
+  c.clipPath(corner);
+  c.drawRect(Offset.zero & s, fill(const Color(0xFFB9C6DE)));
+  for (var y = y1 - 6; y < y1; y++) {
+    for (var x = x0; x < 7; x++) {
+      final r = box(x, y).deflate(u * .035), on = at(x, y) != '.';
+      c.drawRect(r, fill(on ? const Color(0xFF2C3A55) : Colors.white));
+      if (!on && (x + y * 2) % 3 != 0) cross(c, r.center, u * .2, const Color(0xFF8C9CC0), u * .1);
+    }
+  }
+  c.restore();
+  c.drawLine(a, b, stroke(Colors.white, u * .16));
 }

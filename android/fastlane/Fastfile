@@ -1,0 +1,20 @@
+default_platform(:android)
+
+platform :android do
+  desc "Send the AAB that Flutter built to the internal test on Google Play"
+  lane :deploy do
+    # Google Play takes only drafts until the app has been released once.
+    status = ENV["PLAY_RELEASE_STATUS"].to_s
+    status = "draft" if status.empty?
+    upload_to_play_store(
+      track: "internal",
+      release_status: status,
+      aab: File.expand_path("../../build/app/outputs/bundle/release/app-release.aab", __dir__),
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

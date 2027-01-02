@@ -19,7 +19,6 @@ const colorBlocksDef = GameDef(
   ],
   create: ColorBlocks.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
   endless: true,
   pointsPerCoin: 20,
@@ -81,16 +80,11 @@ void _thumb(Canvas c, Size s) {
     (-1, 1, green), (-1, 2, green), (-2, 2, green), (4, 0, green), (4, 1, green), (4, 2, red), (5, 2, red), (5, 1, red), (-2, 1, blue), (-3, 2, blue),
     (6, 2, violet), (-4, 2, red), (7, 2, violet), (7, 1, violet), (-4, 1, red), (-5, 2, red), (8, 2, green), (-6, 2, violet), (9, 2, green),
   ];
-  if (artBack) {
-    for (final (x, y, col) in stack) block(c, cell(x, y), col);
-  }
+  for (final (x, y, col) in stack) block(c, cell(x, y), col);
   const piece = [(1, 0), (2, 0), (3, 0), (2, 1)];
-  final lift = Offset(artSplit ? .2 : -.24, -.42);
+  const lift = Offset(-.24, -.42);
   // Its shadow lies where the piece is going to land.
-  if (artBack) {
-    for (final (x, y) in piece) rr(c, cell(x + .05, y + .04), u * .05, const Color(0x80140A1C));
-  }
-  if (!artFront) return;
+  for (final (x, y) in piece) rr(c, cell(x + .05, y + .04), u * .05, const Color(0x80140A1C));
   for (final (x, y) in piece) rr(c, cell(x + lift.dx, y + lift.dy).inflate(u * .03), u * .07, const Color(0xFF1A0F1F));
   for (final (x, y) in piece) block(c, cell(x + lift.dx, y + lift.dy), gold);
 }

@@ -1,0 +1,55 @@
+# iOS, the same way as in the rizz project.
+# Manual only: start from codemagic.io -> Start new build.
+workflows:
+  ios-testflight:
+    name: iOS Release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # Must match the API key name added in Codemagic -> Integrations -> Developer Portal
+      app_store_connect: RouteRanked ASC
+    environment:
+      flutter: 3.44.4
+      xcode: 26.2
+      cocoapods: default
+      groups:
+        # Secret variable CERTIFICATE_PRIVATE_KEY lives in this group
+        - ios_minigames
+      vars:
+        APP_STORE_APPLE_ID: 6854260766
+        BUNDLE_ID: com.vayro.minigames
+    scripts:
+      - name: Get dependencies
+        script: flutter pub get
+      - name: Set up code signing
+        script: |
+          set -e
+          keychain initialize
+          # Downloads the App Store certificate and profile, creating them if missing
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          set -e
+          VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          BUILD_NAME=${VERSION%%+*}
+          FLOOR=${VERSION##*+}
+          # Auto version: next patch if the App Store already has this version (see ci/next_version.py)
+          BUILD_NAME=$(python3 ci/next_version.py "$APP_STORE_APPLE_ID" "$BUILD_NAME")
+          echo "Building version $BUILD_NAME"
+          # Minutes since 2026-01-01: always increases, never clashes with earlier uploads
+          NEXT=$(( ($(date +%s) - 1767225600) / 60 ))
+          if [ "$NEXT" -lt "$FLOOR" ]; then NEXT=$FLOOR; fi
+          flutter build ipa --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$NEXT" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

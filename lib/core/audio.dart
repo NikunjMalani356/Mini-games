@@ -17,7 +17,7 @@ class Sound {
   static final _pools = <Sfx, AudioPool>{};
   static final _last = <Sfx, int>{};
   static AudioPlayer? _music;
-  static bool _paused = false, _musicLoaded = false;
+  static bool _paused = false, _musicLoaded = false, _menu = false;
   static int _games = 0; // Open game screens; two can overlap during a transition.
   static Future<void> _musicJob = Future.value();
 
@@ -54,6 +54,13 @@ class Sound {
     }, onError: (_) {});
   }
 
+  /// The music starts when the menu opens for the first time. The first screen
+  /// and the greeting are silent.
+  static void openMenu() {
+    _menu = true;
+    syncMusic();
+  }
+
   /// The music belongs to the menus. A running game is silent apart from its
   /// own effects.
   static void enterGame() {
@@ -72,7 +79,7 @@ class Sound {
 
   static Future<void> _applyMusic() async {
     try {
-      if (!Store.music || _paused || _games > 0) {
+      if (!_menu || !Store.music || _paused || _games > 0) {
         await _music?.pause();
       } else if (_musicLoaded) {
         await _music!.resume();

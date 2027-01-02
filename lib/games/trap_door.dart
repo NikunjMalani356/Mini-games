@@ -20,7 +20,6 @@ const trapsDef = GameDef(
   ],
   create: TrapsGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -581,23 +580,6 @@ void _thumb(Canvas c, Size s) {
   c.translate(s.width / 2 - u * .1, s.height * .5 + u * 1.05);
   c.rotate(-.06);
   c.scale(u);
-  if (artBack) _thumbScene(c, look, wide);
-  if (!artFront) return;
-  // The runner in the middle of his jump.
-  c.save();
-  c.translate(artSplit ? -.52 : -.5, -.62);
-  c.rotate(-.12);
-  c.scale(artSplit ? 1.7 : 1.5);
-  final scarf = Path()
-    ..moveTo(-.2, -.31)
-    ..quadraticBezierTo(-.45, -.5, -.62, -.3)
-    ..quadraticBezierTo(-.75, -.16, -.92, -.32);
-  c.drawPath(scarf, stroke(const Color(0xFFFF3B52), .14));
-  hero(c, vy: 12);
-  c.restore();
-}
-
-void _thumbScene(Canvas c, _Look look, double wide) {
   // The floor with a pit in it.
   final floor = Path()
     ..addRect(Rect.fromLTRB(-wide, 0, -.95, 6))
@@ -628,5 +610,17 @@ void _thumbScene(Canvas c, _Look look, double wide) {
   c.drawRRect(frame.deflate(.11), fill(const Color(0xFFFFD23C)));
   c.drawRRect(RRect.fromRectAndCorners(const Rect.fromLTRB(-.2, -1.18, .37, 0), topRight: const Radius.circular(.33)), fill(const Color(0xFFFFF0A8)));
   c.drawCircle(const Offset(-.26, -.62), .06, fill(look.wall));
+  c.restore();
+  // The runner in the middle of his jump.
+  c.save();
+  c.translate(-.5, -.62);
+  c.rotate(-.12);
+  c.scale(1.5);
+  final scarf = Path()
+    ..moveTo(-.2, -.31)
+    ..quadraticBezierTo(-.45, -.5, -.62, -.3)
+    ..quadraticBezierTo(-.75, -.16, -.92, -.32);
+  c.drawPath(scarf, stroke(const Color(0xFFFF3B52), .14));
+  hero(c, vy: 12);
   c.restore();
 }

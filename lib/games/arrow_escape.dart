@@ -19,7 +19,6 @@ const arrowsDef = GameDef(
   ],
   create: ArrowsGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -206,7 +205,7 @@ void _thumb(Canvas c, Size s) {
   c.rotate(-.14);
   final cols = ((s.width / 2 + k * .4) / u).ceil() + 2;
   Offset p(num x, num y) => Offset(x * u, y * u);
-  for (var y = 0; artBack && y < 7; y++) {
+  for (var y = 0; y < 7; y++) {
     for (var x = -1; x < cols; x++) c.drawCircle(p(x, y), u * .07, fill(const Color(0x59FFFFFF)));
   }
   void arrow(List<(num, num)> way, Color col) {
@@ -222,7 +221,6 @@ void _thumb(Canvas c, Size s) {
   }
 
   const ink = Color(0xFF12305A), gold = Color(0xFFFFD23C);
-  if (artLayer == Art.front) return arrow([(2, 2), (2, 1), (4.25, 1)], gold);
   arrow([(1, 0), (0, 0), (0, 2)], ink);
   arrow([(0, 4), (0, 3), (1, 3), (1, 1)], ink);
   arrow([(4, 0), (2, 0)], ink);
@@ -234,5 +232,5 @@ void _thumb(Canvas c, Size s) {
     arrow([(x + 1, 2), (x + 1, 3), (x + 2, 3)], ink);
     arrow([(x + 2, 2), (x + 2, 0)], ink);
   }
-  if (!artSplit) arrow([(2, 2), (2, 1), (3.65, 1)], gold);
+  arrow([(2, 2), (2, 1), (3.65, 1)], gold);
 }

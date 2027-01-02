@@ -32,3 +32,5 @@ flutter:
     - assets/sfx/
     # google_fonts takes Montserrat from here instead of downloading it.
     - assets/fonts/
+    # The planes of Sky Dodge.
+    - assets/planes/

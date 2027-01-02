@@ -22,3 +22,6 @@ android/key.properties
 android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 *.jks
 *.keystore
+android/play-store-service-account.json
+android/fastlane/report.xml
+android/fastlane/README.md

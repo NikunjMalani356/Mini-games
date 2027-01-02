@@ -20,7 +20,6 @@ const spiderDef = GameDef(
   ],
   create: SpiderGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -74,7 +73,7 @@ class SpiderGame extends MiniGame {
 
   @override
   void layout() {
-    cw = min((size.width - 12) / _cols.length - 3, 58);
+    cw = min((size.width - 12) / _cols.length - 3, wide ? 78 : 58);
     ch = cw * 1.42;
     for (final (i, c) in _cols.indexed) for (var k = 0; k < c.length; k++) c[k].p = _slot(i, k);
     for (final c in _stock) c.p = _stockAt;
@@ -364,7 +363,7 @@ class SpiderGame extends MiniGame {
           _extra--;
           _cols.add([]);
           _undo.clear();
-          cw = min((size.width - 12) / _cols.length - 3, 58);
+          cw = min((size.width - 12) / _cols.length - 3, wide ? 78 : 58);
           ch = cw * 1.42;
           sfx(Sfx.star);
           refresh();
@@ -486,14 +485,7 @@ void _thumb(Canvas c, Size s) {
   // Enough places and columns to reach the right edge of a wide picture.
   final more = ((s.width / 2 + k * .3) / step).ceil() + 1;
   void card(double x, double y, int rank, int suit) => at(c, Offset(x * step, y), 1, () => rank == 0 ? _back(c, w, h) : _face(c, w, h, rank, suit));
-  if (artFront) {
-    if (artSplit) {
-      c.translate(-w * .17, -w * .05);
-      c.scale(1.12);
-    }
-    card(0, 0, 13, 1);
-    if (artSplit) return;
-  }
+  card(0, 0, 13, 1);
   for (var i = 1; i < more; i++) {
     at(c, Offset(i * step, 0), 1, () {
       final r = Rect.fromCenter(center: Offset.zero, width: w, height: h);

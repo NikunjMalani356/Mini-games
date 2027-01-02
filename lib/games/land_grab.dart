@@ -21,7 +21,6 @@ const landDef = GameDef(
   ],
   create: LandGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
   endless: true,
   pointsPerCoin: 60,
@@ -809,18 +808,15 @@ void _thumb(Canvas c, Size s) {
     c.drawPath(path, fill(col));
   }
 
-  final end = artSplit ? o(.9, .8) : o(.72, .74);
+  final end = o(.72, .74);
   final way = Path()
     ..moveTo(w * .3, h * .5)
     ..cubicTo(w * .55, h * .1, w * .98, h * .22, end.dx, end.dy);
-  if (artBack) {
-    land([o(.5, -.02), o(.62, .3), o(.95, .34), o(1.25, .3), o(2.4, .46), o(2.4, -.1), o(1.2, -.02), o(.9, .06)], const Color(0xFFFF7A1A));
-    land([o(.42, 1.25), o(.5, .92), o(.78, 1.0), o(1.0, 1.1), o(1.05, 1.4), o(.5, 1.5)], const Color(0xFF22A7F2));
-    land([o(-1.6, .36), o(-.2, .24), o(.1, .2), o(.42, .32), o(.5, .62), o(.3, .8), o(.24, 1.05), o(-.1, 1.2), o(-1.6, 1.2)], _mine);
-    c.drawPath(way, stroke(shade(_mine, -.12), w * .115));
-    c.drawPath(way, stroke(Color.lerp(_mine, Colors.white, .52)!, w * .08));
-  }
-  if (!artFront) return;
+  land([o(.5, -.02), o(.62, .3), o(.95, .34), o(1.25, .3), o(2.4, .46), o(2.4, -.1), o(1.2, -.02), o(.9, .06)], const Color(0xFFFF7A1A));
+  land([o(.42, 1.25), o(.5, .92), o(.78, 1.0), o(1.0, 1.1), o(1.05, 1.4), o(.5, 1.5)], const Color(0xFF22A7F2));
+  land([o(-1.6, .36), o(-.2, .24), o(.1, .2), o(.42, .32), o(.5, .62), o(.3, .8), o(.24, 1.05), o(-.1, 1.2), o(-1.6, 1.2)], _mine);
+  c.drawPath(way, stroke(shade(_mine, -.12), w * .115));
+  c.drawPath(way, stroke(Color.lerp(_mine, Colors.white, .52)!, w * .08));
   final r = w * .135;
   c.drawCircle(end + Offset(0, r * .22), r * 1.2, fill(const Color(0x33000000)));
   c.drawCircle(end, r * 1.2, fill(Colors.white));

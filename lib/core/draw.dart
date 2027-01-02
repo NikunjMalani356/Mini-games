@@ -41,19 +41,6 @@ class Pal {
 /// Used for the pictures on the menu cards.
 bool flatArt = false;
 
-/// Which part of a menu picture is being drawn. The front part of a card sticks
-/// out over its white frame, so the menu draws it apart from the rest.
-enum Art { whole, back, front }
-
-Art artLayer = Art.whole;
-
-/// Should the back or the front part be drawn now?
-bool get artBack => artLayer != Art.front;
-bool get artFront => artLayer != Art.back;
-
-/// On the menu the front part may be placed a little differently.
-bool get artSplit => artLayer != Art.whole;
-
 /// While true, [text] uses the thickest weight. On for the menu pictures.
 bool boldArt = false;
 
@@ -116,12 +103,30 @@ void text(Canvas c, String s, Offset at, double size, Color color,
 }
 
 /// Draws [s] starting at the left middle point [at], wrapped to [maxWidth].
-void textLeft(Canvas c, String s, Offset at, double size, Color color, {double maxWidth = double.infinity}) {
+void textLeft(Canvas c, String s, Offset at, double size, Color color, {double? maxWidth}) {
   final tp = _layout(s, size, color, true, maxWidth, TextAlign.left);
   tp.paint(c, at - Offset(0, tp.height / 2));
 }
 
 double textWidth(String s, double size, {bool bold = true}) => _layout(s, size, Colors.white, bold, null).width;
+
+final _icons = <(int, int), TextPainter>{};
+
+/// A Material icon in the middle of [at].
+void iconAt(Canvas c, IconData icon, Offset at, double size, Color color) {
+  if (size <= 0) return;
+  if (_icons.length > 300) _icons.clear();
+  // Drawn at one size and scaled, so that growing icons do not fill the cache.
+  final t = _icons[(icon.codePoint, color.toARGB32())] ??= TextPainter(
+    text: TextSpan(text: String.fromCharCode(icon.codePoint), style: TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: 48, height: 1, color: color)),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  c.save();
+  c.translate(at.dx, at.dy);
+  c.scale(size / 48);
+  t.paint(c, Offset(-t.width / 2, -t.height / 2));
+  c.restore();
+}
 
 void rr(Canvas c, Rect r, double rad, Color color) =>
     c.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(rad)), fill(color));

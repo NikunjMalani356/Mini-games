@@ -20,7 +20,6 @@ const ringsDef = GameDef(
   ],
   create: RingsGame.new,
   thumb: _thumb,
-  pops: true,
   wide: true,
 );
 
@@ -358,14 +357,13 @@ void _thumb(Canvas c, Size s) {
   Offset at(num x, num y) => Offset(x * u, y * u);
   const cols = [Color(0xFF3D5BF5), Color(0xFFFFC61A), Color(0xFF14B86A), Color(0xFFFF8A1F), Color(0xFF9B4DFF)];
   final rings = <(Offset, Color, double?)>[
-    (at(-.42, -.3), cols[1], -2.2), (at(artSplit ? .63 : .58, -.34), Colors.white, null), (at(.1, artSplit ? .43 : .56), cols[0], .5), (at(-.9, .56), cols[2], 2.2), //
+    (at(-.42, -.3), cols[1], -2.2), (at(.58, -.34), Colors.white, null), (at(.1, .56), cols[0], .5), (at(-.9, .56), cols[2], 2.2), //
     for (var i = 1; i < more; i++) ...[
       (at(.1 + i, .56), cols[(i + 2) % 5], -1.1 + i), (at(.58 + i, -.34), cols[(i + 3) % 5], i + 1.0),
       (at(-.42 - i, -.3), cols[(i + 3) % 5], i * 1.0), (at(-.9 - i, .56), cols[(i + 1) % 5], 2.9 - i),
     ],
   ];
-  for (final (i, (p, col, gap)) in rings.indexed) {
-    if (artSplit && (i == 1 || i == 2) != artFront) continue;
+  for (final (p, col, gap) in rings) {
     c.save();
     c.translate(p.dx, p.dy);
     if (gap == null) c.drawPath(starPath(Offset.zero, r * .5), fill(const Color(0xFFFFD23C)));
@@ -377,7 +375,7 @@ void _thumb(Canvas c, Size s) {
     _arm(c, rings[held].$1, d.direction, d.distance, r, w, col == Colors.white ? const Color(0xFFB4BFD6) : col, 0, false);
   }
 
-  if (artBack) arm(0, 1);
-  if (artFront) arm(2, 1);
-  if (artBack) arm(3, 2);
+  arm(0, 1);
+  arm(2, 1);
+  arm(3, 2);
 }

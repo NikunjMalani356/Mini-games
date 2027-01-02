@@ -21,6 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    Sound.openMenu();
     Cloud.update().then((u) => u != null && mounted ? _offer(u) : null);
   }
 
@@ -85,10 +86,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         Expanded(
           child: GridView.builder(
-            // Bigger cards have more sticking out of them.
-            padding: EdgeInsets.fromLTRB(cols > 2 ? 20 : 14, 18, cols > 2 ? 20 : 14, 24 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(14, 18, 14, 24 + MediaQuery.paddingOf(context).bottom),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cols, mainAxisSpacing: cols > 2 ? 24 : 16, crossAxisSpacing: cols > 2 ? 20 : 12, childAspectRatio: .765),
+                crossAxisCount: cols, mainAxisSpacing: 16, crossAxisSpacing: 12, childAspectRatio: .765),
             itemCount: menuGames.length,
             itemBuilder: (_, i) => DropIn(
                 key: ValueKey(menuGames[i].id),
@@ -204,20 +204,22 @@ class GameCard extends StatelessWidget {
         radius: 30,
         padding: const EdgeInsets.all(4.5),
         shadow: const [BoxShadow(color: Color(0x4D8A5A34), offset: Offset(0, 4), blurRadius: 6)],
-        child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(25.5),
-            child: ColoredBox(color: g.card, child: _part(ClipRect(child: RepaintBoundary(child: CustomPaint(painter: PaintFn(g.pictureBack)))))),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(25.5),
+          child: ColoredBox(
+            color: g.card,
+            child: Stack(fit: StackFit.expand, children: [
+              LayoutBuilder(
+                builder: (_, b) => Padding(
+                  padding: EdgeInsets.only(top: g.tall ? 0 : b.maxHeight * .315),
+                  child: ClipRect(child: RepaintBoundary(child: CustomPaint(painter: PaintFn(g.picture)))),
+                ),
+              ),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 15, 12, 0), child: Align(alignment: Alignment.topLeft, child: CardTitle(g.title, g.ink, size: 15.5))),
+            ]),
           ),
-          // The front of the picture stands out over the white frame.
-          if (g.pops) IgnorePointer(child: _part(RepaintBoundary(child: CustomPaint(painter: PaintFn(g.pictureFront))))),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 15, 12, 0), child: Align(alignment: Alignment.topLeft, child: CardTitle(g.title, g.ink, size: 15.5))),
-        ]),
+        ),
       );
-
-  /// The picture lies below the title.
-  Widget _part(Widget picture) =>
-      LayoutBuilder(builder: (_, b) => Padding(padding: EdgeInsets.only(top: b.maxHeight * .315), child: picture));
 }
 
 Route<void> slideRoute(Widget w) => PageRouteBuilder(
