@@ -21,11 +21,17 @@ workflows:
         - ios_cred
       vars:
         TEAM_ID: 62Q8L7B583
+        # Certificates made through the API with older keys. Apple allows only a few:
+        # at the limit the first one that still exists is revoked. Certificates made
+        # by hand are never in this list. Apple does not tell the API who made a
+        # certificate, so the ids are written here (developer.apple.com -> Certificates).
+        API_CERTIFICATES: WAP7NZ7663 WC67QLTSF3
     scripts:
       - name: Get dependencies
         script: flutter pub get
       - name: Set up code signing
         script: |
+          #!/usr/bin/env bash
           set -e
           if ! printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" | openssl rsa -noout 2>/dev/null; then
             echo "CERTIFICATE_PRIVATE_KEY in the group ios_cred is missing or is not an RSA key (the AuthKey .p8 does not work here)."
@@ -37,8 +43,22 @@ workflows:
           echo "BUNDLE_ID=$BUNDLE_ID" >> "$CM_ENV"
           keychain initialize
           # Downloads the App Store certificate and profiles, creating them if missing
-          for ID in $IDS; do
-            app-store-connect fetch-signing-files "$ID" --type IOS_APP_STORE --strict-match-identifier --create
+          fetch() {
+            for ID in $IDS; do
+              app-store-connect fetch-signing-files "$ID" --type IOS_APP_STORE --strict-match-identifier --create || return 1
+            done
+          }
+          set -o pipefail
+          LOG=$(mktemp)
+          OLD="$API_CERTIFICATES"
+          until fetch 2>&1 | tee "$LOG"; do
+            # Any other error (key, access, network) must not cost a certificate
+            grep -q "already have a current Distribution certificate" "$LOG" || exit 1
+            CERT=${OLD%% *}
+            if [ -z "$CERT" ]; then echo "Certificate limit reached and no certificate from API_CERTIFICATES is left to revoke."; exit 1; fi
+            OLD=$(echo "$OLD" | cut -s -d' ' -f2-)
+            echo "Certificate limit reached: revoking $CERT, made through the API"
+            app-store-connect certificates delete "$CERT" --ignore-not-found
           done
           keychain add-certificates
           xcode-project use-profiles
