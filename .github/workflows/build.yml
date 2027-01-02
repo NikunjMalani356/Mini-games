@@ -1,8 +1,8 @@
 name: Android Release CI/CD
 
-# Every push to main: check the code, build the app and, once the secrets are
-# there, send it to the internal test on Google Play. Without the secrets the
-# run still builds an APK for testing on a phone.
+# Manual only: GitHub -> Actions -> Android Release CI/CD -> Run workflow.
+# Checks the code, builds the app and sends it to the internal test on Google
+# Play. A push does not start it, and no build is kept on GitHub.
 #
 # Secrets (GitHub -> Settings -> Secrets and variables -> Actions), the same
 # names as in the rizz project:
@@ -13,8 +13,6 @@ name: Android Release CI/CD
 # the Play Console. Set it to "completed" after the first release.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -86,15 +84,6 @@ jobs:
       - name: Build APK for testing
         if: env.HAS_KEY != 'true'
         run: flutter build apk --release --build-number="$BUILD_NUMBER"
-
-      - name: Keep the build
-        uses: actions/upload-artifact@v4
-        with:
-          name: mini-games-${{ env.BUILD_NUMBER }}
-          path: |
-            build/app/outputs/bundle/release/app-release.aab
-            build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
 
       - name: Install Ruby
         if: env.HAS_PLAY == 'true'
