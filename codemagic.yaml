@@ -1,53 +1,101 @@
-# iOS, the same way as in the rizz project.
-# Manual only: start from codemagic.io -> Start new build.
+# iOS release to TestFlight. This file is THE SAME in every app: copy it as it
+# is, there is nothing to change. Manual only: codemagic.io -> Start new build.
+#
+# In Codemagic every app needs the same two things:
+#   integration  CICD Naimish   (App Store Connect API key)
+#   group        ios_signing    with the secret CERTIFICATE_PRIVATE_KEY,
+#                               the same key in every app
 workflows:
   ios-testflight:
     name: iOS Release (TestFlight)
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      # Must match the API key name added in Codemagic -> Integrations -> Developer Portal
-      app_store_connect: RouteRanked ASC
+      app_store_connect: CICD Naimish
     environment:
       flutter: 3.44.4
-      xcode: 26.2
+      # Fixed on purpose: the RevenueCat SDK in Bull IQ does not compile on Xcode 27.
+      xcode: 26.5
       cocoapods: default
       groups:
-        # Secret variable CERTIFICATE_PRIVATE_KEY lives in this group
-        - ios_minigames
+        - ios_signing
       vars:
-        APP_STORE_APPLE_ID: 6854260766
-        BUNDLE_ID: com.vayro.minigames
+        TEAM_ID: 62Q8L7B583
     scripts:
       - name: Get dependencies
         script: flutter pub get
       - name: Set up code signing
         script: |
           set -e
+          if ! printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" | openssl rsa -noout 2>/dev/null; then
+            echo "CERTIFICATE_PRIVATE_KEY in the group ios_signing is missing or is not an RSA key (the AuthKey .p8 does not work here)."
+            exit 1
+          fi
+          # The app and its extensions (widgets), read from the Xcode project
+          IDS=$(grep -o 'PRODUCT_BUNDLE_IDENTIFIER = [^;]*' ios/Runner.xcodeproj/project.pbxproj | awk '{print $3}' | tr -d '"\r' | grep -v 'Tests$' | sort -u)
+          BUNDLE_ID=$(echo "$IDS" | head -1)
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$CM_ENV"
           keychain initialize
-          # Downloads the App Store certificate and profile, creating them if missing
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          # Downloads the App Store certificate and profiles, creating them if missing
+          for ID in $IDS; do
+            app-store-connect fetch-signing-files "$ID" --type IOS_APP_STORE --strict-match-identifier --create
+          done
           keychain add-certificates
           xcode-project use-profiles
-      - name: Build IPA
+          TEAM=$(/usr/libexec/PlistBuddy -c "Print :teamID" /Users/builder/export_options.plist)
+          if [ "$TEAM" != "$TEAM_ID" ]; then echo "Signed for team $TEAM instead of $TEAM_ID"; exit 1; fi
+      - name: Work out version and build number
         script: |
           set -e
-          VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
-          BUILD_NAME=${VERSION%%+*}
-          FLOOR=${VERSION##*+}
-          # Auto version: next patch if the App Store already has this version (see ci/next_version.py)
-          BUILD_NAME=$(python3 ci/next_version.py "$APP_STORE_APPLE_ID" "$BUILD_NAME")
-          echo "Building version $BUILD_NAME"
-          # Minutes since 2026-01-01: always increases, never clashes with earlier uploads
-          NEXT=$(( ($(date +%s) - 1767225600) / 60 ))
-          if [ "$NEXT" -lt "$FLOOR" ]; then NEXT=$FLOOR; fi
+          python3 - <<'PY'
+          import json, os, re, subprocess
+
+          def asc(*args):
+              return subprocess.run(["app-store-connect", *args], check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
+
+          def parts(version):
+              return ([int(x) for x in version.split(".")] + [0, 0])[:3]
+
+          line = re.search(r"^version:\s*([\d.]+)(?:\+(\d+))?", open("pubspec.yaml").read(), re.M)
+          name, floor = line[1], int(line[2] or 1)
+          bundle = os.environ["BUNDLE_ID"]
+
+          apps = json.loads(asc("apps", "list", "--bundle-id-identifier", bundle, "--strict-match-identifier", "--json") or "[]")
+          if not apps:
+              raise SystemExit("No app with bundle id %s in App Store Connect" % bundle)
+          app = apps[0]["id"]
+
+          # Version: the one in pubspec.yaml, or the next patch when the App Store
+          # already has it (Apple takes no more builds for an approved version).
+          closed = {"ACCEPTED", "PENDING_APPLE_RELEASE", "PENDING_DEVELOPER_RELEASE", "PROCESSING_FOR_APP_STORE",
+                    "PROCESSING_FOR_DISTRIBUTION", "READY_FOR_DISTRIBUTION", "READY_FOR_SALE", "PREORDER_READY_FOR_SALE",
+                    "REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE", "DEVELOPER_REMOVED_FROM_SALE"}
+          done = []
+          for v in json.loads(asc("apps", "app-store-versions", app, "--platform", "IOS", "--json") or "[]"):
+              a = v["attributes"]
+              if {a.get("appVersionState"), a.get("appStoreState")} & closed and re.fullmatch(r"\d+(\.\d+){0,2}", a["versionString"]):
+                  done.append(parts(a["versionString"]))
+          if done and parts(name) <= max(done):
+              major, minor, patch = max(done)
+              name = "%d.%d.%d" % (major, minor, patch + 1)
+
+          # Build number: the highest on TestFlight + 1, never below the +N in pubspec.yaml
+          latest = re.search(r"(\d+)$", asc("get-latest-testflight-build-number", app, "--platform", "IOS", "--all-versions", "--no-color"))
+          number = max(int(latest[1]) + 1 if latest else 1, floor)
+
+          print("%s  %s (%d)" % (bundle, name, number))
+          with open(os.environ["CM_ENV"], "a") as env:
+              env.write("BUILD_NAME=%s\nBUILD_NUMBER_IOS=%d\n" % (name, number))
+          PY
+      - name: Build IPA
+        script: |
           flutter build ipa --release \
             --build-name="$BUILD_NAME" \
-            --build-number="$NEXT" \
+            --build-number="$BUILD_NUMBER_IOS" \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
+      # Needed by the upload below
       - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
